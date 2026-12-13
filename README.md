@@ -17,3 +17,13 @@ Use Node.js 22 or newer. Run `npm ci` then `npm run dev`. The demo works without
 5. Test sign-in and create/edit with your own account. Confirm a second Google account starts empty and cannot read or change the first account's workspace. The application only considers a write saved after the database confirms it; conflicting edits require a reload rather than silently overwriting saved data.
 
 Vercel serves the SPA routes via `vercel.json`. With the Git integration, pushes to the production branch deploy automatically. The existing GitHub Pages URL is not the intended deployment target.
+
+## Privacy, terms, and account deletion
+
+The public legal documents are static HTML under `public/privacy/` and `public/terms/`, with canonical routes at `/privacy` and `/terms`. Both must load without an account. Keep them in sync with the actual data flows and keep the footer and Google OAuth branding links pointed at the published URLs.
+
+There is no self-service account deletion button. For a verified request, the operator should:
+
+1. Confirm the requester controls the Google email address tied to the exact LeadCRM Auth user. Never ask for their password or one-time codes. If the requester cannot access that email, do not delete the account until identity is independently verified.
+2. In the dedicated LeadCRM Supabase project, verify the target user ID and delete that Auth user (not a user from another project). The database foreign key cascades the deletion to the matching workspace. Do not expose any admin key in the browser or persist it in source control.
+3. Verify the Auth user and workspace are absent before confirming. Do not promise immediate erasure from provider logs/backups, and do not confuse removing the Google connection with deleting LeadCRM data.

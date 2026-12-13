@@ -7,7 +7,7 @@ import DashboardPage from "./dashboard/DashboardPage.jsx";
 import { AppProvider, useApp } from "./store/AppContext.jsx";
 import { Icon } from "./dashboard/Icon.jsx";
 import { cloud } from "./cloud.js";
-import HomePage, { SignInButton, SiteBrand, PrivacyPage } from "./site/HomePage.jsx";
+import HomePage, { SignInButton, SiteBrand } from "./site/HomePage.jsx";
 
 const nav = [["dashboard", "Dashboard", "grid"], ["leads", "Leads", "users"], ["analytics", "Analytics", "chart"], ["settings", "Settings", "settings"]];
 const workspacePath = (pathname) => pathname.startsWith("/demo") ? "/demo" : "/app";
@@ -29,7 +29,6 @@ export default function App() {
   const allowed = user && !user.is_anonymous;
   return <Routes>
     <Route path="/" element={<HomePage user={allowed ? user : null} signInFailed={new URLSearchParams(location.search).has("signin")} />} />
-    <Route path="/privacy" element={<PrivacyPage />} />
     <Route path="/auth/callback" element={checking ? <Gate title="Finishing sign-in…" /> : <Navigate to={allowed ? "/app/dashboard" : "/?signin=failed"} replace />} />
     <Route path="/demo/*" element={<AppProvider key="demo" demo><Workspace demo user={null} /></AppProvider>} />
     <Route path="/app/*" element={checking ? <Gate title="Opening LeadCRM…" /> : allowed ? <AppProvider key={user.id} user={user}><Workspace user={user} /></AppProvider> : <Gate title="Open your workspace"><SignInButton /><Link to="/demo/dashboard" className="secondary icon-button">Try the demo instead</Link></Gate>} />

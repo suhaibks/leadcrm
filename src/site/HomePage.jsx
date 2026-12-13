@@ -76,17 +76,6 @@ export default function HomePage({ user, signInFailed }) {
         <div className="site-cta" data-reveal><div><h2>Take a look around</h2><p>The interactive demo uses sample records, not real leads.</p></div><Link to="/demo/dashboard" className="secondary icon-button">Open the demo <Icon name="arrow" size={17} /></Link></div>
       </section>
     </main>
-    <footer className="site-footer"><div className="site-shell"><SiteBrand /><Link to="/privacy">Privacy</Link></div></footer>
+    <footer className="site-footer"><div className="site-shell"><SiteBrand /><nav className="footer-legal" aria-label="Legal"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></nav></div></footer>
   </div>;
-}
-
-export function PrivacyPage() {
-  return <div className="site"><header className="site-top"><div className="site-shell site-nav"><SiteBrand /><Link to="/">Home</Link></div></header><main className="site-shell privacy">
-    <p className="eyebrow">LeadCRM</p><h1>Privacy</h1>
-    <p>LeadCRM uses Google for sign-in. It uses your account identifier to keep your workspace separate from other accounts. LeadCRM does not request access to your Gmail, Drive, or Google Contacts.</p>
-    <p>A signed-in workspace stores the lead details and settings you enter. Only add contact information you’re permitted to store. Removing a lead removes it from your workspace. The demo uses synthetic sample records and saves edits only in your current browser.</p>
-    <p>LeadCRM is hosted on Vercel. Supabase provides sign-in and database storage. As with other web services, these providers may process technical information to operate and secure the site.</p>
-    <p>Sign out when you finish on a shared device.</p>
-    <Link to="/" className="secondary icon-button">Back to home</Link>
-  </main></div>;
 }

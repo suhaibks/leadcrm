@@ -728,3 +728,6 @@ button:disabled { cursor:not-allowed; }
 @media (prefers-reduced-motion:reduce) {
   .track > span,.bar-fill,.source-strip,.window-bar i { animation:none !important; }
 }
+
+.footer-legal { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px 20px; }
+.site-footer .site-shell { gap:14px; }
