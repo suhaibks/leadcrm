@@ -1,6 +1,12 @@
 # LeadCRM
 
-LeadCRM is a React + Vite lead tracker. The public homepage links to an interactive demo; the signed-in workspace starts empty and keeps leads/settings separate per Google account.
+LeadCRM is a React + Vite CRM for website enquiries and business clients. [Open the live site](https://leadcrm-suhaib.vercel.app) or the [interactive demo](https://leadcrm-suhaib.vercel.app/demo/dashboard). The signed-in workspace starts empty and keeps leads and settings separate per Google account.
+
+- Dashboard: upcoming follow-ups, pipeline stages, and lead sources in one view.
+- Leads: manage companies, contacts, websites, services, stages, owners, and next follow-up dates.
+- Settings: customize workspace defaults and pipeline options, or download a JSON backup.
+
+The business lead fields are additive. Existing company-independent records, contact details, notes, and legacy values are retained.
 
 ## Local development
 

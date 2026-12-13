@@ -1,6 +1,6 @@
 import React from "react";
 import { cloud } from "../cloud.js";
-import { seedState, migrateIfNeeded } from "./seed.js";
+import { seedState, createBaseState, migrateIfNeeded } from "./seed.js";
 
 const DEMO_KEY = "leadcrm:demo:v1";
 const AppContext = React.createContext(null);
@@ -14,7 +14,7 @@ function demoState() {
 }
 
 function emptyState() {
-  return { ...seedState(), leads: [] };
+  return createBaseState();
 }
 
 function reduce(state, action) {
@@ -102,7 +102,7 @@ export function AppProvider({ children, demo, user }) {
       setState(next);
       return true;
     } catch {
-      setError("Couldn’t save the change. Your previously saved data is unchanged.");
+      setError("Couldn’t confirm the change was saved. Reload to check before retrying.");
       return false;
     } finally {
       pending.current = false;

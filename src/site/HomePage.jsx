@@ -1,81 +1,117 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../dashboard/Icon.jsx";
 import { googleEnabled, signInWithGoogle } from "../cloud.js";
+import "./home.css";
 
-const features = [
-  { icon: "users", title: "Keep leads organized", text: "Capture contact details, notes, and sources. Search and filter by stage or owner when you need to find someone." },
-  { icon: "chart", title: "See where leads get stuck", text: "Open your pipeline to spot follow-ups, track conversions, and see which sources bring in leads." },
-  { icon: "storage", title: "A private workspace", text: "Your signed-in workspace belongs to your account. Try the demo to explore sample records without signing in." },
+const tools = [
+  { number: "01", icon: "clock", title: "Know who to follow up with", text: "Open the dashboard to see which conversations need attention and which website enquiries have moved to the next stage." },
+  { number: "02", icon: "users", title: "Find the full story on a lead", text: "Search your lead list, narrow it by status or source, and keep the company, contact details, and requested services together." },
+  { number: "03", icon: "storage", title: "Keep your work in your account", text: "Use Google sign-in to open your own private workspace. The demo uses sample records and stays separate." },
+];
+
+const leads = [
+  { initials: "AM", tone: "lilac", name: "Avery Morgan", company: "Northline Studio", stage: "Follow-up", kind: "amber" },
+  { initials: "SK", tone: "mint", name: "Samira Khan", company: "Cedar & Co.", stage: "Qualified", kind: "green" },
+  { initials: "ML", tone: "sand", name: "Micah Lee", company: "Fieldwork Labs", stage: "New", kind: "blue" },
 ];
 
 export function SiteBrand() {
   return <Link to="/" className="site-brand"><span className="brand-mark"><Icon name="mark" size={22} /></span>LeadCRM</Link>;
 }
 
+function GoogleMark() {
+  return <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4 6.2v5.1h6.5c3.9-3.6 6.1-8.8 6.1-14.9Z"/>
+    <path fill="#34A853" d="M24 44c5.5 0 10.2-1.8 13.6-5l-6.5-5a12.3 12.3 0 0 1-18.3-6.4H6v5.2A20.5 20.5 0 0 0 24 44Z"/>
+    <path fill="#FBBC05" d="M12.8 27.6a12 12 0 0 1 0-7.2v-5.2H6a20 20 0 0 0 0 17.6l6.8-5.2Z"/>
+    <path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3l5.7-5.6A19.1 19.1 0 0 0 24 4 20.5 20.5 0 0 0 6 15.2l6.8 5.2A12 12 0 0 1 24 12Z"/>
+  </svg>;
+}
+
 export function SignInButton({ user }) {
   const [status, setStatus] = useState("");
   if (user) return <Link to="/app/dashboard" className="primary icon-button">Open workspace <Icon name="arrow" size={17} /></Link>;
   return <div className="signin-action">
-    <button className="primary icon-button google-button" disabled={!googleEnabled || status === "Connecting…"} onClick={async () => {
+    <button type="button" className="primary icon-button google-button" disabled={!googleEnabled || status === "Connecting…"} onClick={async () => {
       setStatus("Connecting…");
       try { await signInWithGoogle(); } catch { setStatus("Couldn’t start sign-in. Try again."); }
-    }}><span className="google-icon" aria-hidden="true">G</span> Continue with Google</button>
+    }}><GoogleMark /> Continue with Google</button>
     {!googleEnabled && <small>Google sign-in isn’t available yet.</small>}
     {status && <small role="status">{status}</small>}
   </div>;
 }
 
-export default function HomePage({ user, signInFailed }) {
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
-    const watcher = new IntersectionObserver((entries) => {
-      entries.forEach(({ target, isIntersecting }) => {
-        if (isIntersecting) {
-          target.animate([{ opacity: .4, transform: "translateY(16px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 500, easing: "cubic-bezier(.2,.75,.3,1)" });
-          watcher.unobserve(target);
-        }
-      });
-    }, { threshold: .15 });
-    document.querySelectorAll("[data-reveal]").forEach((element) => watcher.observe(element));
-    return () => watcher.disconnect();
-  }, []);
-
-  return <div className="site">
-    <header className="site-top"><div className="site-shell site-nav">
-      <SiteBrand />
-      <nav aria-label="Site navigation"><a href="#features">Features</a><Link to="/demo/dashboard" className="secondary icon-button">Try the demo <Icon name="arrow" size={16} /></Link></nav>
-    </div></header>
-    <main id="main-content">
-      <div className="site-shell hero">
-        <div className="hero-copy">
-          <p className="site-kicker"><span /> A simpler lead tracker</p>
-          <h1>Know who needs your <em>next move.</em></h1>
-          <p>Capture leads, track follow-ups, and see what’s converting. One dashboard for the work between first contact and a yes.</p>
-          {signInFailed && <p className="inline-error" role="alert">Google sign-in didn’t finish. Please try again.</p>}
-          <div className="hero-actions"><SignInButton user={user} /><Link to="/demo/dashboard" className="secondary icon-button">Explore with sample data <Icon name="arrow" size={17} /></Link></div>
+function WorkspacePreview() {
+  return <figure className="lch-preview">
+    <figcaption><span><i /> PRODUCT PREVIEW</span><span>Illustrative sample data</span></figcaption>
+    <div className="lch-window">
+      <div className="lch-mock-nav" aria-hidden="true">
+        <span className="lch-mock-logo"><Icon name="mark" size={19} /></span>
+        <span className="lch-mock-nav-active"><Icon name="grid" size={17} /></span>
+        <span><Icon name="users" size={17} /></span>
+        <span><Icon name="settings" size={17} /></span>
+      </div>
+      <div className="lch-mock-content">
+        <div className="lch-mock-header"><div><span>WORKSPACE</span><strong>Pipeline overview</strong></div><Icon name="chart" size={24} /></div>
+        <div className="lch-mock-metrics">
+          <div><span>Open leads</span><strong>12</strong></div>
+          <div className="is-active"><span>For follow-up</span><strong>4</strong></div>
+          <div><span>Converted</span><strong>6</strong></div>
         </div>
-        <div className="hero-visual" aria-label="Illustration of the CRM dashboard">
-          <div className="hero-window" data-reveal>
-            <div className="window-header"><div className="window-lights"><i/><i/><i/></div><strong>Pipeline overview</strong><span>Sample data</span></div>
-            <div className="window-body">
-              <div className="window-metrics"><div><span>Open leads</span><strong>24</strong></div><div><span>Follow-ups</span><strong>8</strong></div><div><span>Converted</span><strong>6</strong></div></div>
-              <div className="window-chart"><h2>Leads by status</h2>
-                {[[ "New", 78, "#7e8bff" ],[ "Follow-up", 64, "#f3b96c" ],[ "Qualified", 50, "#56c7bf" ],[ "Converted", 42, "#80c798" ]].map(([label, percent, fill], index) => <div key={label} className="window-bar">
-                  <span>{label}</span><span><i style={{ "--size": percent + "%", "--fill": fill, "--delay": index * 90 + "ms" }} /></span>
-                </div>)}
-              </div>
-              <div className="window-foot"><span className="metric-icon teal"><Icon name="check" size={17} /></span><span><strong>Follow-ups are visible at a glance</strong><small>Click a stage to open its leads</small></span></div>
-            </div>
-          </div>
+        <div className="lch-mock-list">
+          <p>Recent leads</p>
+          <ul>{leads.map(({ initials, tone, name, company, stage, kind }) => <li key={name}>
+            <span className={`lch-mock-avatar ${tone}`} aria-hidden="true">{initials}</span>
+            <span className="lch-mock-name"><strong>{name}</strong><small>{company}</small></span>
+            <span className={`lch-mock-stage ${kind}`}>{stage}</span>
+          </li>)}</ul>
         </div>
       </div>
-      <section className="features site-shell" id="features">
-        <div className="section-intro" data-reveal><p className="eyebrow">What you can do</p><h2>Less sorting. More follow-through.</h2></div>
-        <div className="feature-grid">{features.map(({ icon, title, text }) => <article className="feature-card" key={title} data-reveal><span className="metric-icon indigo"><Icon name={icon} /></span><h3>{title}</h3><p>{text}</p></article>)}</div>
-        <div className="site-cta" data-reveal><div><h2>Take a look around</h2><p>The interactive demo uses sample records, not real leads.</p></div><Link to="/demo/dashboard" className="secondary icon-button">Open the demo <Icon name="arrow" size={17} /></Link></div>
+    </div>
+  </figure>;
+}
+
+export default function HomePage({ user, signInFailed }) {
+  return <div className="lch">
+    <a className="lch-skip" href="#main-content">Skip to content</a>
+    <header className="lch-header"><div className="lch-wrap lch-nav">
+      <SiteBrand />
+      <nav aria-label="Site navigation">
+        <a className="lch-nav-workflow" href="#workflow">Workflow</a>
+        <Link className="lch-btn lch-btn-nav" to="/demo/dashboard">View demo <Icon name="arrow" size={15} /></Link>
+      </nav>
+    </div></header>
+    <main id="main-content">
+      <section className="lch-hero">
+        <div className="lch-wrap lch-hero-grid">
+          <div className="lch-hero-copy">
+            <p className="lch-eyebrow"><i /> CRM FOR WEBSITE PROJECTS</p>
+            <h1>Every lead.<br /><em>A clear next step.</em></h1>
+            <p className="lch-hero-description">Track enquiries for websites and redesigns, log follow-ups, and see which prospects become clients. Keep every conversation connected to the business behind it.</p>
+            {signInFailed && <p className="inline-error" role="alert">Google sign-in didn’t finish. Please try again.</p>}
+            <div className="lch-actions"><SignInButton user={user} /><Link className="lch-btn lch-btn-demo" to="/demo/dashboard">Try the demo <Icon name="arrow" size={17} /></Link></div>
+            <p className="lch-action-note">The demo opens with sample data. No sign-in required.</p>
+          </div>
+          <WorkspacePreview />
+        </div>
+      </section>
+      <section className="lch-wrap lch-workflow" id="workflow" aria-labelledby="workflow-title">
+        <p className="lch-eyebrow"><i /> HOW IT WORKS</p>
+        <h2 id="workflow-title">From website enquiry to client.</h2>
+        <div className="lch-features">{tools.map(({ number, icon, title, text }) => <article key={title}>
+          <div className="lch-card-top"><span><Icon name={icon} size={21} /></span><small aria-hidden="true">{number}</small></div>
+          <h3>{title}</h3><p>{text}</p>
+        </article>)}</div>
+      </section>
+      <section className="lch-wrap lch-bottom" aria-labelledby="demo-title">
+        <div><p className="lch-eyebrow"><i /> EXPLORE LEADCRM</p><h2 id="demo-title">Take a look at the workspace.</h2><p>See the dashboard and practice managing a few sample website enquiries.</p></div>
+        <Link className="lch-btn lch-btn-bottom" to="/demo/dashboard">Open the demo <Icon name="arrow" size={17} /></Link>
       </section>
     </main>
-    <footer className="site-footer"><div className="site-shell"><SiteBrand /><nav className="footer-legal" aria-label="Legal"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></nav></div></footer>
+    <footer className="lch-footer"><div className="lch-wrap lch-footer-inner">
+      <SiteBrand />
+      <nav aria-label="Legal"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></nav>
+    </div></footer>
   </div>;
 }

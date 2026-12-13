@@ -1,110 +1,75 @@
-import React from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../store/AppContext.jsx";
+import { asWebUrl, leadService } from "../lib/pipeline.js";
+import { Icon } from "../dashboard/Icon.jsx";
+
+const defaults = ["New website","Website redesign","Landing page","E-commerce","Maintenance","Other"];
 
 export default function LeadFormModal({ onClose, initial }) {
   const { state, dispatch, saving } = useApp();
-  const dialogRef = React.useRef(null);
-  React.useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog.open) dialog.showModal();
-    return () => dialog.close();
+  const dialog = useRef(null);
+  const options = state.settings.picklists;
+  const statuses = options.statuses;
+  const preferred = state.settings.preferences?.defaultStatus;
+  const defaultStatus = statuses.includes(preferred) ? preferred : statuses.includes("New") ? "New" : statuses[0] || "New";
+  const [form, setForm] = useState(() => initial ? { ...initial, service: leadService(initial) } : { status: defaultStatus });
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    return () => node.close();
   }, []);
-  const [form, setForm] = React.useState(() => initial || { status: "New" });
+  const set = (key,value) => setForm((current) => ({ ...current,[key]:value }));
 
-  function set(k, v) {
-    setForm((f) => ({ ...f, [k]: v }));
-  }
-
-  const [failed, setFailed] = React.useState(false);
-
-  async function submit(e) {
-    e.preventDefault();
-    if (!form.name || !form.name.trim()) {
-      alert("Name is required");
-      return;
-    }
-    setFailed(false);
+  async function submit(event) {
+    event.preventDefault();
+    const company = form.company?.trim() || "";
+    const name = form.name?.trim() || "";
+    if (!company && !name) { setError("Enter a company or a contact name."); return; }
+    const website = asWebUrl(form.website);
+    if (form.website?.trim() && !website) { setError("Enter a website such as example.com or leave it blank."); return; }
+    setError("");
+    const patch = { ...form, company, name, website, email: form.email?.trim() || "", phone: form.phone?.trim() || "" };
     const ok = await dispatch(initial
-      ? { type: "UPDATE_LEAD", payload: { id: initial.id, patch: { ...form, name: form.name.trim() } } }
-      : { type: "ADD_LEAD", payload: { ...form, name: form.name.trim() } });
+      ? { type:"UPDATE_LEAD", payload:{id:initial.id,patch} }
+      : { type:"ADD_LEAD", payload:patch });
     if (ok) onClose();
-    else setFailed(true);
+    else setError("The save wasn’t confirmed. Copy any unsaved changes before reloading.");
   }
-
-  const p = state.settings.picklists;
-  const users = state.settings.users.filter((u) => u.active);
-
-  return (
-    <dialog ref={dialogRef} className="modal lead-dialog" aria-labelledby="lead-form-title"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <div>
-        <div className="modal-header">
-          <h3 id="lead-form-title">{initial ? "Edit Lead" : "Add Lead"}</h3>
-          <p>Update the details you want to track.</p>
-        </div>
-
-        <form onSubmit={submit} className="grid two">
-          <Input label="Name" value={form.name || ""} onChange={(v) => set("name", v)} required />
-          <Input label="Phone" value={form.phone || ""} onChange={(v) => set("phone", v)} />
-          <Input label="Alt. Phone" value={form.altPhone || ""} onChange={(v) => set("altPhone", v)} />
-          <Input label="Email" value={form.email || ""} onChange={(v) => set("email", v)} />
-          <Input label="Alt. Email" value={form.altEmail || ""} onChange={(v) => set("altEmail", v)} />
-
-          <Select label="Status" value={form.status || "New"} onChange={(v) => set("status", v)} options={p.statuses} />
-          <Select label="Qualification" value={form.qualification || ""} onChange={(v) => set("qualification", v)} options={p.qualifications} allowEmpty />
-          <Select label="Interest Field" value={form.interestField || ""} onChange={(v) => set("interestField", v)} options={p.interestFields} allowEmpty />
-          <Select label="Source" value={form.source || ""} onChange={(v) => set("source", v)} options={p.sources} allowEmpty />
-          <Select label="Assigned To" value={form.assignedTo || ""} onChange={(v) => set("assignedTo", v)} options={users.map((u) => u.name)} allowEmpty />
-
-          <Input label="City" value={form.city || ""} onChange={(v) => set("city", v)} />
-          <Input label="State" value={form.state || ""} onChange={(v) => set("state", v)} />
-          <Input label="Passout Year" type="number" value={form.passoutYear || ""} onChange={(v) => set("passoutYear", v)} />
-          <Input label="Heard From" value={form.heardFrom || ""} onChange={(v) => set("heardFrom", v)} />
-          <Input label="Notes" textarea value={form.notes || ""} onChange={(v) => set("notes", v)} />
-
-          {failed && <p className="inline-error" role="alert">Could not save this lead. Retry, or copy your changes before closing and reloading the workspace.</p>}
-          <div className="modal-actions">
-            <button type="button" className="secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button className="primary" type="submit" disabled={saving}>
-              {initial ? "Save" : "Add Lead"}
-            </button>
-          </div>
-        </form>
+  const title = initial ? "Edit lead" : "Add lead";
+  const owners = state.settings.users.filter((owner) => owner.active).map((owner) => owner.name);
+  const services = options.services ?? defaults;
+  return <dialog ref={dialog} className="crm-dialog crm-lead-form" aria-labelledby="form-title" onCancel={(event)=>{ event.preventDefault(); if (!saving) onClose(); }}>
+    <header className="crm-dialog-head"><div><p className="eyebrow">Business pipeline</p><h2 id="form-title">{title}</h2><p>Company or contact name is required. Everything else is optional.</p></div><button type="button" className="crm-icon" aria-label="Close lead form" onClick={onClose} disabled={saving}><Icon name="close" /></button></header>
+    <form onSubmit={submit}>
+      <div className="crm-dialog-body">
+        <fieldset className="crm-form-group"><legend>Company & contact</legend><div className="crm-fields">
+          <Field label="Company" value={form.company} change={(value)=>set("company",value)} placeholder="e.g. Northline Coffee" />
+          <Field label="Contact name" value={form.name} change={(value)=>set("name",value)} placeholder="e.g. Riley Shah" />
+          <Field label="Email" type="email" value={form.email} change={(value)=>set("email",value)} placeholder="name@company.com" />
+          <Field label="Phone" type="tel" value={form.phone} change={(value)=>set("phone",value)} />
+          <Field label="Website" value={form.website} change={(value)=>set("website",value)} placeholder="company.com" />
+        </div></fieldset>
+        <fieldset className="crm-form-group"><legend>Opportunity</legend><div className="crm-fields">
+          <Select label="Stage" value={form.status || defaultStatus} change={(value)=>set("status",value)} options={statuses.length ? statuses : [defaultStatus]} />
+          <Select label="Service needed" value={form.service} change={(value)=>set("service",value)} options={services} empty="Choose a service" />
+          <Select label="Source" value={form.source} change={(value)=>set("source",value)} options={options.sources} empty="Choose a source" />
+          <Select label="Owner" value={form.assignedTo} change={(value)=>set("assignedTo",value)} options={owners} empty="Unassigned" />
+          <Field label="Next follow-up" type="date" value={form.nextFollowUp} change={(value)=>set("nextFollowUp",value)} />
+          <label className="crm-field crm-full"><span>Notes</span><textarea value={form.notes || ""} onChange={(event)=>set("notes",event.target.value)} rows="4" placeholder="Scope, next steps, or anything worth remembering" /></label>
+        </div></fieldset>
+        {error && <p className="inline-error" role="alert">{error}</p>}
       </div>
-    </dialog>
-  );
+      <footer className="crm-dialog-foot"><button className="secondary" type="button" onClick={onClose} disabled={saving}>Cancel</button><button className="primary" type="submit" disabled={saving}>{saving ? "Saving…" : initial ? "Save changes" : "Create lead"}</button></footer>
+    </form>
+  </dialog>;
 }
 
-function Input({ label, value, onChange, required, type = "text", textarea }) {
-  return (
-    <label className="field">
-      <span>
-        {label}
-        {required && " *"}
-      </span>
-      {textarea ? (
-        <textarea value={value} onChange={(e) => onChange(e.target.value)} />
-      ) : (
-        <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} type={type} required={required} />
-      )}
-    </label>
-  );
+function Field({label, type="text", value, change, placeholder}) {
+  return <label className="crm-field"><span>{label}</span><input type={type} value={value || ""} onChange={(event)=>change(event.target.value)} placeholder={placeholder} /></label>;
 }
 
-function Select({ label, value, onChange, options, allowEmpty }) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-        {allowEmpty && <option value="">-</option>}
-        {options.map((opt) => (
-          <option key={opt} value={opt}>
-            {opt}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
+function Select({ label, value, change, options, empty }) {
+  const all = [...new Set([...(options ?? []), ...(value ? [value] : [])])];
+  return <label className="crm-field"><span>{label}</span><select aria-label={label} value={value || ""} onChange={(event)=>change(event.target.value)}>{empty && <option value="">{empty}</option>}{all.map((option)=><option key={option} value={option}>{option}</option>)}</select></label>;
 }

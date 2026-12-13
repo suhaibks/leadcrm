@@ -1,261 +1,102 @@
-import React from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Icon } from "../dashboard/Icon.jsx";
-import { StatusBadge } from "../dashboard/StatusBadge.jsx";
 import { useApp } from "../store/AppContext.jsx";
 import LeadFormModal from "./LeadFormModal.jsx";
-import FiltersPanel from "./FiltersPanel.jsx";
-import { formatDateTime, textIncludes, sortByKey } from "../lib/utils.js";
+import { Icon } from "../dashboard/Icon.jsx";
+import { StatusBadge } from "../dashboard/StatusBadge.jsx";
+import { asWebUrl, formatFollowUp, followUpState, dueSoon, isClosed, isWon, leadTitle, leadService, dateLabel, statusNames } from "../lib/pipeline.js";
+
+const views = [["all","All leads"],["open","Open"],["follow-up","Follow-ups"],["due","Due now"],["won","Converted"]];
+const PAGE_SIZE=12;
+const distinct=(values)=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 
 export default function LeadsPage() {
-  const { state, dispatch, saving } = useApp();
-
-  const [params, setParams] = useSearchParams();
-  const routeStatus = params.get("status") || "";
-  const newLeadRequested = params.has("new");
-  const [showFilters, setShowFilters] = React.useState(Boolean(routeStatus));
-  const [query, setQuery] = React.useState("");
-  const [sort, setSort] = React.useState({ key: "updatedAt", dir: "desc" });
-  const [page, setPage] = React.useState(1);
-  const [pageSize, setPageSize] = React.useState(10);
-  const [modalOpen, setModalOpen] = React.useState(false);
-  const [editLead, setEditLead] = React.useState(null);
-
-  // 👇 NEW: simple filters state
-  const [filters, setFilters] = React.useState({
-    status: routeStatus,
-    qualification: "",
-    interestField: "",
-    source: "",
-    assignedTo: "",
-    updatedAtRange: "any",
+  const {state,dispatch,saving}=useApp();
+  const [params,setParams]=useSearchParams();
+  const [query,setQuery]=useState("");
+  const [sort,setSort]=useState("default");
+  const [pageno,setPage]=useState(1);
+  const [more,setMore]=useState(null);
+  const [editing,setEditing]=useState(false);
+  const [deletePrompt,setDeletePrompt]=useState(false);
+  const view=params.get("view")||"all", stage=params.get("status")||"", owner=params.get("owner")||"", source=params.get("source")||"";
+  const showMore=more ?? !!source;
+  const isNew=params.get("new")==="1";
+  const lead=state.leads.find((item)=>item.id===params.get("lead"));
+  const showLead=!!lead&&!isNew;
+  const possibleSources=distinct([...state.settings.picklists.sources,...state.leads.map((x)=>x.source||"Unspecified")]);
+  const possibleOwners=distinct([...state.settings.users.map((x)=>x.name),...state.leads.map((x)=>x.assignedTo)]);
+  function update(changes,reset=false) {
+    if(reset)setPage(1);
+    setParams((current)=>{
+      const next=new URLSearchParams(current);
+      for(const [key,value] of Object.entries(changes)) value?next.set(key,value):next.delete(key);
+      return next;
+    },{replace:true});
+  }
+  const items=state.leads.filter((l)=>{
+    if(view==="open" && isClosed(l))return false;
+    if(view==="follow-up" && !followUpState(l))return false;
+    if(view==="due" && !dueSoon(l))return false;
+    if(view==="won" && !isWon(l))return false;
+    if(stage && l.status!==stage)return false;
+    if(owner && (l.assignedTo||"Unassigned")!==owner)return false;
+    if(source && (l.source||"Unspecified")!==source)return false;
+    if(!query.trim())return true;
+    const needle=query.trim().toLowerCase();
+    return [l.company,l.name,l.phone,l.email,l.website,l.altEmail,l.altPhone,leadService(l)].some((value)=>String(value||"").toLowerCase().includes(needle));
+  }).sort((a,b)=>{
+    if (sort==="name") return leadTitle(a).localeCompare(leadTitle(b));
+    if (sort==="follow-up" || (sort==="default" && ["follow-up","due"].includes(view))) return (a.nextFollowUp||"9999").localeCompare(b.nextFollowUp||"9999") || leadTitle(a).localeCompare(leadTitle(b));
+    return (b.updatedAt||"").localeCompare(a.updatedAt||"");
   });
-
-  const filtered = React.useMemo(() => {
-    let list = [...state.leads];
-
-    // search
-    if (query.trim()) {
-      list = list.filter((l) =>
-        [l.name, l.email, l.altEmail, l.phone, l.altPhone].some((v) =>
-          textIncludes(v, query)
-        )
-      );
-    }
-
-    // 👇 apply simple filters
-    list = list.filter((l) => {
-      if (filters.status && l.status !== filters.status) return false;
-      if (filters.qualification && l.qualification !== filters.qualification) return false;
-      if (filters.interestField && l.interestField !== filters.interestField) return false;
-      if (filters.source && l.source !== filters.source) return false;
-      if (filters.assignedTo && l.assignedTo !== filters.assignedTo) return false;
-
-      if (filters.updatedAtRange && filters.updatedAtRange !== "any") {
-        const d = new Date(l.updatedAt);
-        const [from, to] = rangeToDates(filters.updatedAtRange);
-        if (from && d < from) return false;
-        if (to && d > to) return false;
-      }
-      return true;
-    });
-
-    // sort
-    list.sort((a, b) => sortByKey(a, b, sort.key, sort.dir));
-    return list;
-  }, [state.leads, query, sort, filters]);
-
-  const total = filtered.length;
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const visiblePage = Math.min(page, pageCount);
-  const start = (visiblePage - 1) * pageSize;
-  const current = filtered.slice(start, start + pageSize);
-
-  function updateFilters(next) {
-    setPage(1);
-    setFilters(next);
-  }
-
-  return (
-    <section className="page">
-      <div className="page-header">
-        <div><p className="eyebrow">Pipeline management</p><h1>Leads</h1><p className="page-subtitle">Find, organize, and update your leads.</p></div>
-        <div className="actions">
-          <button className="secondary icon-button" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}><Icon name="filter" size={17} />
-            {showFilters ? "Hide Filters" : "Show Filters"}
-          </button>
-          <button
-            className="primary icon-button"
-            onClick={() => {
-              setEditLead(null);
-              setModalOpen(true);
-            }}
-          >
-            <Icon name="plus" size={18} /> Add Lead
-          </button>
-        </div>
+  const maxPage=Math.max(1,Math.ceil(items.length/PAGE_SIZE));
+  const current=Math.min(pageno,maxPage), start=(current-1)*PAGE_SIZE;
+  function closeDetail(){setEditing(false);setDeletePrompt(false);update({lead:null});}
+  const dismissForm=()=>{ if (isNew) update({new:null}); else setEditing(false); };
+  return <section className="page crm-page">
+    <div className="crm-pagehead"><div><p className="eyebrow">Client management</p><h1>Leads</h1><p className="page-subtitle">Manage enquiries, projects, and the next step for each business.</p></div><button className="primary icon-button" onClick={()=>update({new:"1",lead:null})}><Icon name="plus" size={17}/> Add lead</button></div>
+    <section className="crm-panel crm-leads" aria-label="Leads register">
+      <div className="crm-views" aria-label="Lead views">{views.map(([key,label])=><button key={key} type="button" aria-pressed={view===key} className={view===key?"selected":""} onClick={()=>update({view:key==="all"?null:key,status:null,owner:null,source:null},true)}>{label}</button>)}</div>
+      <div className="crm-toolbar">
+        <label className="crm-search"><Icon name="search" size={18}/><input aria-label="Search leads" value={query} onChange={(e)=>{setPage(1);setQuery(e.target.value);}} placeholder="Search company, contact, or email"/>{query&&<button type="button" className="crm-icon" onClick={()=>{setQuery("");setPage(1);}} aria-label="Clear search"><Icon name="close" size={15}/></button>}</label>
+        <Filter label="Stage" empty="All stages" value={stage} options={statusNames(state)} onChange={(value)=>update({status:value},true)}/>
+        <Filter label="Owner" empty="All owners" value={owner} options={["Unassigned",...possibleOwners.filter(x=>x!=="Unassigned")]} onChange={(value)=>update({owner:value},true)}/>
+        <button className="secondary icon-button" aria-expanded={showMore} onClick={()=>setMore(!showMore)}><Icon name="filter" size={16}/> More filters</button>
       </div>
-
-      <div className="lead-toolbar">
-        <label className="search-field"><Icon name="search" size={18} /><input
-          className="search"
-          aria-label="Search leads"
-          placeholder="Search by name, email or phone"
-          value={query}
-          onChange={(e) => { setPage(1); setQuery(e.target.value); }}
-        /></label>
-        <span className="muted" role="status">{total} {total === 1 ? "lead" : "leads"}</span>
-      </div>
-      {showFilters && <FiltersPanel value={filters} onChange={updateFilters} settings={state.settings} />}
-
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              {th("name", "Name", sort, setSort)}
-              {th("phone", "Contact", sort, setSort)}
-              {th("status", "Status", sort, setSort)}
-              {th("qualification", "Qualification", sort, setSort)}
-              {th("interestField", "Interest", sort, setSort)}
-              {th("source", "Source", sort, setSort)}
-              {th("assignedTo", "Assigned To", sort, setSort)}
-              {th("updatedAt", "Updated At", sort, setSort)}
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {current.map((l) => (
-              <tr key={l.id}>
-                <td><strong>{l.name}</strong>{l.email && <small className="contact-line">{l.email}</small>}</td>
-                <td>{l.phone || "-"}</td>
-                <td><StatusBadge status={l.status} /></td>
-                <td>{l.qualification || "-"}</td>
-                <td>{l.interestField || "-"}</td>
-                <td>{l.source || "-"}</td>
-                <td>{l.assignedTo || "-"}</td>
-                <td>{formatDateTime(l.updatedAt)}</td>
-                <td className="actions-cell">
-  <button
-    className="secondary"
-    onClick={() => {
-      setEditLead(l);
-      setModalOpen(true);
-    }}
-  >
-    Edit
-  </button>
-  <button
-    className="danger"
-    disabled={saving}
-    onClick={() => {
-      if (confirm("Delete this lead?")) {
-        setPage(visiblePage);
-        dispatch({ type: "DELETE_LEAD", payload: l.id });
-      }
-    }}
-  >
-    Delete
-  </button>
-</td>
-
-              </tr>
-            ))}
-            {current.length === 0 && (
-              <tr><td colSpan="9" className="empty">No leads match your filters.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <Pagination
-        page={visiblePage}
-        setPage={setPage}
-        pageCount={pageCount}
-        pageSize={pageSize}
-        setPageSize={(next) => { setPage(1); setPageSize(next); }}
-        total={total}
-      />
-
-      {(modalOpen || newLeadRequested) && (
-        <LeadFormModal onClose={() => {
-          setModalOpen(false);
-          if (newLeadRequested) setParams({}, { replace: true });
-        }} initial={newLeadRequested ? null : editLead} />
-      )}
+      {showMore&&<div className="crm-extra"><Filter label="Source" empty="All sources" value={source} options={possibleSources} onChange={(value)=>update({source:value},true)}/><label className="crm-filter"><span>Sort by</span><select value={sort} onChange={(e)=>{setSort(e.target.value);setPage(1);}}><option value="default">Recommended</option><option value="recent">Recently updated</option><option value="name">Company or contact</option><option value="follow-up">Next follow-up</option></select></label></div>}
+      {source&&!showMore&&<div className="crm-extra"><button className="secondary icon-button" onClick={()=>update({source:null},true)}>Source: {source} <Icon name="close" size={14}/></button></div>}
+      {items.length ? <div className="crm-lead-list">
+        <div className="crm-list-head" aria-hidden="true"><span>Business / contact</span><span>Service</span><span>Stage</span><span>Follow-up</span><span>Owner</span><span /></div>
+        <ul>{items.slice(start,start+PAGE_SIZE).map((l)=><li key={l.id}><button className="crm-list-row" onClick={()=>{setEditing(false);setDeletePrompt(false);update({lead:l.id});}} aria-label={"Open "+leadTitle(l)}>
+          <span className="crm-identity"><span className="crm-contact-icon" aria-hidden="true">{leadTitle(l).slice(0,2).toUpperCase()}</span><span className="crm-row-names"><strong>{leadTitle(l)}</strong><small>{l.company&&l.name ? l.name : l.email || l.phone || "No contact details"}</small></span></span>
+          <span className="crm-service">{leadService(l)||"—"}</span><StatusBadge status={l.status}/><span className={"crm-due "+followUpState(l)}>{formatFollowUp(l)}</span><span className="crm-owner">{l.assignedTo||"Unassigned"}</span><Icon name="chevron" size={17}/>
+        </button></li>)}</ul>
+      </div> : <div className="crm-empty crm-lead-empty"><span className="crm-tile-icon"><Icon name={state.leads.length?"search":"users"}/></span><strong>{state.leads.length?"No leads match this view":"No business leads yet"}</strong><p>{state.leads.length?"Try a different search or clear your filters.":"Add the first client or website enquiry to your pipeline."}</p>{state.leads.length ? <button className="secondary" onClick={()=>{setQuery("");update({view:null,status:null,owner:null,source:null},true);}}>Reset filters</button> : <button className="primary" onClick={()=>update({new:"1"})}>Add first lead</button>}</div>}
+      <div className="crm-pagination"><span role="status">{items.length ? `${start+1}–${Math.min(start+PAGE_SIZE,items.length)} of ${items.length} leads` : "0 leads"}</span>{maxPage>1&&<div><button className="secondary" disabled={current===1} onClick={()=>setPage(current-1)}>Previous</button><button className="secondary" disabled={current===maxPage} onClick={()=>setPage(current+1)}>Next</button></div>}</div>
     </section>
-  );
+    {showLead&&!editing&&<LeadDetail key={lead.id} lead={lead} onClose={closeDetail} onEdit={()=>setEditing(true)} deleting={deletePrompt} setDeleting={setDeletePrompt} saving={saving} onDelete={async()=>{if(await dispatch({type:"DELETE_LEAD",payload:lead.id}))closeDetail();}}/>}
+    {(isNew||(showLead&&editing))&&<LeadFormModal onClose={dismissForm} initial={isNew?null:lead}/>}
+  </section>;
 }
-
-// helpers (unchanged)
-function th(key, label, sort, setSort) {
-  const is = sort.key === key;
-  const arrow = is ? (sort.dir === "asc" ? "↑" : "↓") : "";
-  return (
-    <th scope="col" aria-sort={is ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-      <button
-        className="th"
-        onClick={() =>
-          setSort(is ? { key, dir: sort.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" })
-        }
-      >
-        {label} {arrow}
-      </button>
-    </th>
-  );
+function Filter({label,value,options,empty,onChange}) {
+  return <label className="crm-filter"><span>{label}</span><select aria-label={label} value={value} onChange={(event)=>onChange(event.target.value)}><option value="">{empty}</option>{[...new Set([...options,...(value?[value]:[])])].map((option)=><option value={option} key={option}>{option}</option>)}</select></label>;
 }
-function Pagination({ page, setPage, pageCount, pageSize, setPageSize, total }) {
-  return (
-    <div className="pagination">
-      <div>{total} results</div>
-      <div className="pager">
-        <button onClick={() => setPage(1)} disabled={page === 1}>«</button>
-        <button onClick={() => setPage(Math.max(1, page - 1))} disabled={page === 1}>Prev</button>
-        <span>Page {page} / {pageCount}</span>
-        <button onClick={() => setPage(Math.min(pageCount, page + 1))} disabled={page === pageCount}>Next</button>
-        <button onClick={() => setPage(pageCount)} disabled={page === pageCount}>»</button>
-      </div>
-      <select aria-label="Leads per page" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
-        <option value={10}>10</option>
-        <option value={25}>25</option>
-        <option value={50}>50</option>
-      </select>
+function LeadDetail({lead,onClose,onEdit,saving,onDelete,deleting,setDeleting}) {
+  const ref=useRef(null);
+  useEffect(()=>{const dialog=ref.current;dialog.showModal();return()=>dialog.close();},[]);
+  const address=[lead.city,lead.state].filter(Boolean).join(", ");
+  const url=asWebUrl(lead.website);
+  const email=typeof lead.email==="string"&&/^[^\s@?&#]+@[^\s@?&#]+$/.test(lead.email) ? lead.email : null;
+  return <dialog ref={ref} className="crm-dialog crm-detail" aria-labelledby="detail-title" onCancel={(event)=>{event.preventDefault();if(!saving)onClose();}}>
+    <header className="crm-dialog-head"><div><p className="eyebrow">Lead details</p><h2 id="detail-title">{leadTitle(lead)}</h2><p>{lead.company&&lead.name?lead.name:leadService(lead)||"Business enquiry"}</p></div><button className="crm-icon" aria-label="Close lead details" onClick={onClose} disabled={saving}><Icon name="close"/></button></header>
+    <div className="crm-dialog-body">
+      <dl className="crm-detail-grid"><div><dt>Stage</dt><dd><StatusBadge status={lead.status}/></dd></div><div><dt>Next follow-up</dt><dd>{formatFollowUp(lead)}</dd></div><div><dt>Service needed</dt><dd>{leadService(lead)||"—"}</dd></div><div><dt>Owner</dt><dd>{lead.assignedTo||"Unassigned"}</dd></div><div><dt>Email</dt><dd>{email?<a href={"mailto:"+email}>{email}</a>:lead.email||"—"}</dd></div><div><dt>Phone</dt><dd>{lead.phone||"—"}</dd></div>{url&&<div><dt>Website</dt><dd><a href={url} target="_blank" rel="noreferrer">{new URL(url).hostname} <Icon name="external" size={13}/></a></dd></div>}<div><dt>Source</dt><dd>{lead.source||"—"}</dd></div>{address&&<div><dt>Location</dt><dd>{address}</dd></div>}</dl>
+      <div className="crm-note"><h3>Notes</h3><p>{lead.notes||"No notes yet."}</p></div>
+      {(lead.altEmail||lead.altPhone||lead.heardFrom)&&<details className="crm-legacy"><summary>Additional contact details</summary><dl className="crm-detail-grid">{lead.altEmail&&<div><dt>Alternate email</dt><dd>{lead.altEmail}</dd></div>}{lead.altPhone&&<div><dt>Alternate phone</dt><dd>{lead.altPhone}</dd></div>}{lead.heardFrom&&<div><dt>Heard from</dt><dd>{lead.heardFrom}</dd></div>}</dl></details>}
+      {lead.updatedAt&&<p className="crm-last-updated">Last updated {dateLabel(lead.updatedAt)}</p>}
+      {deleting&&<div className="inline-error" role="alert"><strong>Delete this lead?</strong><p>This permanently removes the lead and its notes.</p><button className="danger" onClick={onDelete} disabled={saving}>Delete lead</button><button className="secondary" onClick={()=>setDeleting(false)} disabled={saving}>Keep lead</button></div>}
     </div>
-  );
-}
-
-// NEW: map range key -> [from, to]
-function rangeToDates(key) {
-  const now = new Date();
-  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const endOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
-
-  switch (key) {
-    case "today": {
-      const s = startOfDay(now);
-      const e = endOfDay(now);
-      return [s, e];
-    }
-    case "7d": {
-      const s = new Date(now);
-      s.setDate(s.getDate() - 6);
-      return [startOfDay(s), endOfDay(now)];
-    }
-    case "30d": {
-      const s = new Date(now);
-      s.setDate(s.getDate() - 29);
-      return [startOfDay(s), endOfDay(now)];
-    }
-    case "thisMonth": {
-      const s = new Date(now.getFullYear(), now.getMonth(), 1);
-      const e = endOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-      return [s, e];
-    }
-    case "thisYear": {
-      const s = new Date(now.getFullYear(), 0, 1);
-      const e = endOfDay(new Date(now.getFullYear(), 11, 31));
-      return [s, e];
-    }
-    default:
-      return [null, null]; // "any"
-  }
+    <footer className="crm-dialog-foot crm-detail-foot"><button className="crm-icon" type="button" aria-label="Delete lead options" onClick={()=>setDeleting(!deleting)} disabled={saving}><Icon name="trash" size={18}/></button><div><button className="secondary" onClick={onClose} disabled={saving}>Close</button><button className="primary icon-button" onClick={onEdit} disabled={saving}><Icon name="pencil" size={16}/> Edit lead</button></div></footer>
+  </dialog>;
 }
