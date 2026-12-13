@@ -1,0 +1,69 @@
+.crm-app .crm-sidebar {
+  background:radial-gradient(ellipse at 15% 0%,#293660 0%,transparent 34%),linear-gradient(170deg,#18233e 0%,#121c31 69%);
+}
+.crm-app .crm-sidebar .sidebar-brand { margin-bottom:28px; }
+.crm-app .crm-sidebar-brand-name,.crm-app .crm-sidebar-note-label,.crm-app .crm-sidebar-link-label { min-width:0; }
+.crm-app .crm-sidebar .crm-sidebar-nav a {
+  position:relative; display:flex; align-items:center; gap:10px; min-height:44px;
+  padding:8px 11px; border:1px solid transparent; border-radius:10px;
+  transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.crm-sidebar-nav a > svg { flex:none; transition:transform .18s ease; }
+.crm-sidebar-nav a:hover > svg { transform:translateX(2px); }
+.crm-app .crm-sidebar-nav a:hover { color:#fff; background:#273657; }
+.crm-app .crm-sidebar-nav a.active {
+  color:#fff; background:linear-gradient(100deg,#44549568,#2b3a61 92%); border-color:#586ba352;
+}
+.crm-sidebar-nav a::before {
+  content:""; position:absolute; width:3px; height:17px; left:0; top:50%; margin-top:-8.5px;
+  border-radius:2px; background:#a7b3ff; transform:scaleY(.4); opacity:0;
+  transition:opacity .18s ease,transform .18s ease;
+}
+.crm-sidebar-nav a.active::before { opacity:1; transform:scaleY(1); }
+.crm-sidebar-link-label { white-space:nowrap; }
+.crm-sidebar-count {
+  margin-left:auto; border-radius:999px; min-width:23px; text-align:center; padding:1px 5px;
+  background:#e7b874; color:#312109; font-size:11px; line-height:1.55; font-weight:760; font-variant-numeric:tabular-nums;
+}
+.crm-sidebar-count[data-empty="true"] { background:#2c3b5d; color:#d0d8ec; }
+.crm-sidebar-toggle {
+  display:grid; place-items:center; position:absolute; top:71px; right:-13px; z-index:4;
+  width:27px; height:29px; background:#fff; color:#445382; border:1px solid #d6def0; border-radius:9px;
+  box-shadow:0 3px 10px #14213c26; cursor:pointer; transition:background .18s ease,color .18s ease;
+}
+.crm-sidebar-toggle:hover { background:#edf0ff; color:#303ca2; }
+.crm-sidebar-toggle svg { transform:rotate(180deg); transition:transform .2s ease; }
+.crm-app[data-sidebar="compact"] .crm-sidebar-toggle svg { transform:rotate(0); }
+
+@media (min-width:761px) {
+  .crm-app { transition:grid-template-columns .21s ease; }
+  .crm-app[data-sidebar="compact"] { grid-template-columns:72px minmax(0,1fr); }
+  .crm-app[data-sidebar="compact"] .crm-sidebar { padding-inline:10px; }
+  .crm-app[data-sidebar="compact"] .crm-sidebar .sidebar-brand { justify-content:center; padding-inline:0; }
+  .crm-app[data-sidebar="compact"] .crm-sidebar-brand-name,
+  .crm-app[data-sidebar="compact"] .nav-caption,
+  .crm-app[data-sidebar="compact"] .crm-sidebar-link-label,
+  .crm-app[data-sidebar="compact"] .crm-sidebar-note-label { display:none; }
+  .crm-app[data-sidebar="compact"] .crm-sidebar-nav a { justify-content:center; padding-inline:0; }
+  .crm-app[data-sidebar="compact"] .crm-sidebar-count {
+    position:absolute; right:1px; top:1px; min-width:17px; padding-inline:3px; font-size:9px;
+  }
+  .crm-app[data-sidebar="compact"] .workspace-note { justify-content:center; padding-inline:0; }
+}
+
+@media (max-width:760px) {
+  .crm-sidebar-toggle { display:none; }
+  .crm-app .crm-sidebar .sidebar-brand { margin-bottom:10px; }
+  .crm-app .crm-sidebar .crm-sidebar-nav { grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
+  .crm-app .crm-sidebar .crm-sidebar-nav a { justify-content:center; gap:3px; padding:5px 2px; min-height:42px; font-size:11px; }
+  .crm-sidebar-nav a::before { top:auto; bottom:0; left:50%; width:16px; height:2px; margin-left:-8px; margin-top:0; }
+  .crm-sidebar-count { margin-left:0; min-width:15px; font-size:9px; padding-inline:3px; }
+}
+@media (max-width:370px) {
+  .crm-app .crm-sidebar .crm-sidebar-nav a { flex-direction:column; gap:3px; min-height:46px; padding-inline:1px; }
+  .crm-sidebar-count { position:absolute; top:3px; right:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .crm-app,.crm-app .crm-sidebar-nav a,.crm-sidebar-nav a>svg,.crm-sidebar-nav a::before,.crm-sidebar-toggle,.crm-sidebar-toggle svg { transition:none; }
+  .crm-sidebar-nav a:hover>svg { transform:none; }
+}

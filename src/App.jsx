@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate, NavLink, Link, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import LeadsPage from "./leads/LeadsPage.jsx";
 import SettingsPage from "./settings/SettingsPage.jsx";
 import DashboardPage from "./dashboard/DashboardPage.jsx";
 import { AppProvider, useApp } from "./store/AppContext.jsx";
 import { Icon } from "./dashboard/Icon.jsx";
+import WorkspaceSidebar from "./site/WorkspaceSidebar.jsx";
 import { cloud } from "./cloud.js";
 import HomePage, { SignInButton, SiteBrand } from "./site/HomePage.jsx";
 
-const nav = [["dashboard", "Dashboard", "grid"], ["leads", "Leads", "users"], ["settings", "Settings", "settings"]];
 const workspacePath = (pathname) => pathname.startsWith("/demo") ? "/demo" : "/app";
 
 export default function App() {
@@ -40,9 +40,17 @@ function Gate({ title, children }) {
 }
 
 function Workspace({ demo = false, user }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { state, error, reload, ready, saving } = useApp();
   const [signOutError, setSignOutError] = useState(false);
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem("leadcrm:compact-sidebar") === "true"; } catch { return false; }
+  });
+  function toggleSidebar() {
+    const next = !compact;
+    setCompact(next);
+    try { localStorage.setItem("leadcrm:compact-sidebar", String(next)); } catch { /* Browsers can block storage. */ }
+  }
   const base = workspacePath(pathname);
   const workspaceName = state?.settings?.preferences?.workspaceName?.trim() || (demo ? "Demo workspace" : "LeadCRM workspace");
   async function signOut() {
@@ -50,25 +58,17 @@ function Workspace({ demo = false, user }) {
     const { error } = await cloud.auth.signOut({ scope: "local" });
     if (error) { setSignOutError(true); throw error; }
   }
-  const currentPage = nav.find(([route]) => pathname === base + "/" + route)?.[1] ?? "Dashboard";
+  const isLeads = pathname === base + "/leads";
+  const isDue = isLeads && new URLSearchParams(search).get("view") === "due";
+  const activeNav = isDue ? "due" : isLeads ? "leads" : pathname === base + "/settings" ? "settings" : "dashboard";
+  const currentPage = isDue ? "Due now" : isLeads ? "Leads" : activeNav === "settings" ? "Settings" : "Dashboard";
   return <>
     <a className="skip-link" href="#workspace" onClick={(event) => {
       event.preventDefault(); document.getElementById("workspace")?.focus();
     }}>Skip to content</a>
-    <div className="app crm-app">
-      <aside className="sidebar">
-        <Link to="/" className="sidebar-brand" aria-label="LeadCRM home">
-          <span className="brand-mark"><Icon name="mark" size={23} /></span>
-          <span><strong>LeadCRM</strong><small>Business pipeline</small></span>
-        </Link>
-        <div className="nav-caption">Workspace</div>
-        <nav aria-label="Workspace navigation">
-          {nav.map(([route, label, icon]) => (
-            <NavLink key={route} to={base + "/" + route}><Icon name={icon} />{label}</NavLink>
-          ))}
-        </nav>
-        <div className="workspace-note"><Icon name="storage" /><span><strong title={workspaceName}>{workspaceName}</strong><small>{demo ? "Sample data · this browser only" : "Saved to your account"}</small></span></div>
-      </aside>
+    <div className="app crm-app" data-sidebar={compact ? "compact" : "expanded"}>
+      <WorkspaceSidebar base={base} activeNav={activeNav} compact={compact} toggle={toggleSidebar}
+        workspaceName={workspaceName} demo={demo} leads={state?.leads} />
       <div className="workspace">
         <header className="topbar">
           <div className="breadcrumb"><Link to="/" className="crm-back-home">Home</Link><Icon name="chevron" size={14} /><span>{currentPage}</span></div>

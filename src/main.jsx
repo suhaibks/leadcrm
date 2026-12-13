@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import "./styles.css";
 import "./workspace.css";
+import "./site/workspace-sidebar.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
