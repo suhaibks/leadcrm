@@ -1,13 +1,19 @@
 import React from "react";
+import { useSearchParams } from "react-router-dom";
+import { Icon } from "../dashboard/Icon.jsx";
+import { StatusBadge } from "../dashboard/StatusBadge.jsx";
 import { useApp } from "../store/AppContext.jsx";
 import LeadFormModal from "./LeadFormModal.jsx";
 import FiltersPanel from "./FiltersPanel.jsx";
 import { formatDateTime, textIncludes, sortByKey } from "../lib/utils.js";
 
 export default function LeadsPage() {
-  const { state, dispatch } = useApp();
+  const { state, dispatch, saving } = useApp();
 
-  const [showFilters, setShowFilters] = React.useState(true);
+  const [params, setParams] = useSearchParams();
+  const routeStatus = params.get("status") || "";
+  const newLeadRequested = params.has("new");
+  const [showFilters, setShowFilters] = React.useState(Boolean(routeStatus));
   const [query, setQuery] = React.useState("");
   const [sort, setSort] = React.useState({ key: "updatedAt", dir: "desc" });
   const [page, setPage] = React.useState(1);
@@ -17,7 +23,7 @@ export default function LeadsPage() {
 
   // 👇 NEW: simple filters state
   const [filters, setFilters] = React.useState({
-    status: "",
+    status: routeStatus,
     qualification: "",
     interestField: "",
     source: "",
@@ -61,43 +67,47 @@ export default function LeadsPage() {
 
   const total = filtered.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const start = (page - 1) * pageSize;
+  const visiblePage = Math.min(page, pageCount);
+  const start = (visiblePage - 1) * pageSize;
   const current = filtered.slice(start, start + pageSize);
 
-  React.useEffect(() => setPage(1), [query, filters, pageSize]);
+  function updateFilters(next) {
+    setPage(1);
+    setFilters(next);
+  }
 
   return (
     <section className="page">
       <div className="page-header">
-        <h1>Leads</h1>
+        <div><p className="eyebrow">Pipeline management</p><h1>Leads</h1><p className="page-subtitle">Find, organize, and update your leads.</p></div>
         <div className="actions">
-          <button className="secondary" onClick={() => setShowFilters((v) => !v)}>
+          <button className="secondary icon-button" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}><Icon name="filter" size={17} />
             {showFilters ? "Hide Filters" : "Show Filters"}
           </button>
           <button
-            className="primary"
+            className="primary icon-button"
             onClick={() => {
               setEditLead(null);
               setModalOpen(true);
             }}
           >
-            Add Lead
+            <Icon name="plus" size={18} /> Add Lead
           </button>
         </div>
       </div>
 
-      <input
-        className="search"
-        placeholder="Search by name, email or phone..."
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <div className="lead-toolbar">
+        <label className="search-field"><Icon name="search" size={18} /><input
+          className="search"
+          aria-label="Search leads"
+          placeholder="Search by name, email or phone"
+          value={query}
+          onChange={(e) => { setPage(1); setQuery(e.target.value); }}
+        /></label>
+        <span className="muted" role="status">{total} {total === 1 ? "lead" : "leads"}</span>
+      </div>
+      {showFilters && <FiltersPanel value={filters} onChange={updateFilters} settings={state.settings} />}
 
-      {showFilters && (
-        <FiltersPanel value={filters} onChange={setFilters} settings={state.settings} />
-      )}
-
-      {/* table + pagination + modal unchanged */}
       <div className="table-wrap">
         <table className="table">
           <thead>
@@ -110,13 +120,13 @@ export default function LeadsPage() {
               {th("source", "Source", sort, setSort)}
               {th("assignedTo", "Assigned To", sort, setSort)}
               {th("updatedAt", "Updated At", sort, setSort)}
-              <th />
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
             {current.map((l) => (
               <tr key={l.id}>
-                <td className="link">{l.name}</td>
+                <td><strong>{l.name}</strong>{l.email && <small className="contact-line">{l.email}</small>}</td>
                 <td>{l.phone || "-"}</td>
                 <td><StatusBadge status={l.status} /></td>
                 <td>{l.qualification || "-"}</td>
@@ -136,8 +146,10 @@ export default function LeadsPage() {
   </button>
   <button
     className="danger"
+    disabled={saving}
     onClick={() => {
       if (confirm("Delete this lead?")) {
+        setPage(visiblePage);
         dispatch({ type: "DELETE_LEAD", payload: l.id });
       }
     }}
@@ -156,16 +168,19 @@ export default function LeadsPage() {
       </div>
 
       <Pagination
-        page={page}
+        page={visiblePage}
         setPage={setPage}
         pageCount={pageCount}
         pageSize={pageSize}
-        setPageSize={setPageSize}
+        setPageSize={(next) => { setPage(1); setPageSize(next); }}
         total={total}
       />
 
-      {modalOpen && (
-        <LeadFormModal onClose={() => setModalOpen(false)} initial={editLead} />
+      {(modalOpen || newLeadRequested) && (
+        <LeadFormModal onClose={() => {
+          setModalOpen(false);
+          if (newLeadRequested) setParams({}, { replace: true });
+        }} initial={newLeadRequested ? null : editLead} />
       )}
     </section>
   );
@@ -176,7 +191,7 @@ function th(key, label, sort, setSort) {
   const is = sort.key === key;
   const arrow = is ? (sort.dir === "asc" ? "↑" : "↓") : "";
   return (
-    <th>
+    <th scope="col" aria-sort={is ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
       <button
         className="th"
         onClick={() =>
@@ -188,21 +203,18 @@ function th(key, label, sort, setSort) {
     </th>
   );
 }
-function StatusBadge({ status }) {
-  return <span className={`badge badge-${(status || "new").toLowerCase().replace(/[^a-z]/g, "")}`}>{status}</span>;
-}
 function Pagination({ page, setPage, pageCount, pageSize, setPageSize, total }) {
   return (
     <div className="pagination">
       <div>{total} results</div>
       <div className="pager">
         <button onClick={() => setPage(1)} disabled={page === 1}>«</button>
-        <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>Prev</button>
+        <button onClick={() => setPage(Math.max(1, page - 1))} disabled={page === 1}>Prev</button>
         <span>Page {page} / {pageCount}</span>
-        <button onClick={() => setPage((p) => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next</button>
+        <button onClick={() => setPage(Math.min(pageCount, page + 1))} disabled={page === pageCount}>Next</button>
         <button onClick={() => setPage(pageCount)} disabled={page === pageCount}>»</button>
       </div>
-      <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+      <select aria-label="Leads per page" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
         <option value={10}>10</option>
         <option value={25}>25</option>
         <option value={50}>50</option>

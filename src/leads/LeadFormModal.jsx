@@ -2,35 +2,45 @@ import React from "react";
 import { useApp } from "../store/AppContext.jsx";
 
 export default function LeadFormModal({ onClose, initial }) {
-  const { state, dispatch } = useApp();
+  const { state, dispatch, saving } = useApp();
+  const dialogRef = React.useRef(null);
+  React.useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog.open) dialog.showModal();
+    return () => dialog.close();
+  }, []);
   const [form, setForm] = React.useState(() => initial || { status: "New" });
 
   function set(k, v) {
     setForm((f) => ({ ...f, [k]: v }));
   }
 
-  function submit(e) {
+  const [failed, setFailed] = React.useState(false);
+
+  async function submit(e) {
     e.preventDefault();
     if (!form.name || !form.name.trim()) {
       alert("Name is required");
       return;
     }
-    if (initial) {
-      dispatch({ type: "UPDATE_LEAD", payload: { id: initial.id, patch: form } });
-    } else {
-      dispatch({ type: "ADD_LEAD", payload: form });
-    }
-    onClose();
+    setFailed(false);
+    const ok = await dispatch(initial
+      ? { type: "UPDATE_LEAD", payload: { id: initial.id, patch: { ...form, name: form.name.trim() } } }
+      : { type: "ADD_LEAD", payload: { ...form, name: form.name.trim() } });
+    if (ok) onClose();
+    else setFailed(true);
   }
 
   const p = state.settings.picklists;
   const users = state.settings.users.filter((u) => u.active);
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <dialog ref={dialogRef} className="modal lead-dialog" aria-labelledby="lead-form-title"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}>
+      <div>
         <div className="modal-header">
-          <h3>{initial ? "Edit Lead" : "Add Lead"}</h3>
+          <h3 id="lead-form-title">{initial ? "Edit Lead" : "Add Lead"}</h3>
+          <p>Update the details you want to track.</p>
         </div>
 
         <form onSubmit={submit} className="grid two">
@@ -52,17 +62,18 @@ export default function LeadFormModal({ onClose, initial }) {
           <Input label="Heard From" value={form.heardFrom || ""} onChange={(v) => set("heardFrom", v)} />
           <Input label="Notes" textarea value={form.notes || ""} onChange={(v) => set("notes", v)} />
 
+          {failed && <p className="inline-error" role="alert">Could not save this lead. Retry, or copy your changes before closing and reloading the workspace.</p>}
           <div className="modal-actions">
             <button type="button" className="secondary" onClick={onClose}>
               Cancel
             </button>
-            <button className="primary" type="submit">
+            <button className="primary" type="submit" disabled={saving}>
               {initial ? "Save" : "Add Lead"}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -76,7 +87,7 @@ function Input({ label, value, onChange, required, type = "text", textarea }) {
       {textarea ? (
         <textarea value={value} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input value={value} onChange={(e) => onChange(e.target.value)} type={type} />
+        <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} type={type} required={required} />
       )}
     </label>
   );
@@ -86,7 +97,7 @@ function Select({ label, value, onChange, options, allowEmpty }) {
   return (
     <label className="field">
       <span>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
         {allowEmpty && <option value="">-</option>}
         {options.map((opt) => (
           <option key={opt} value={opt}>

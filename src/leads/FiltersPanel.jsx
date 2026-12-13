@@ -105,7 +105,7 @@ function Field({ label, value, onChange, options }) {
   return (
     <label className="field">
       <span>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((opt) => {
           const [val, lab] = Array.isArray(opt) ? opt : [opt, opt || "—"];
           return (

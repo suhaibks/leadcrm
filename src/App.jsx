@@ -1,37 +1,96 @@
-import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Routes, Route, Navigate, NavLink, Link, useLocation } from "react-router-dom";
 import LeadsPage from "./leads/LeadsPage.jsx";
 import SettingsPage from "./settings/SettingsPage.jsx";
-import AnalyticsPage from "./analytics/AnalyticsPage.jsx"; // ✅ make sure this path/file exists
-import { AppProvider } from "./store/AppContext.jsx";
+import AnalyticsPage from "./analytics/AnalyticsPage.jsx";
+import DashboardPage from "./dashboard/DashboardPage.jsx";
+import { AppProvider, useApp } from "./store/AppContext.jsx";
+import { Icon } from "./dashboard/Icon.jsx";
+import { cloud } from "./cloud.js";
+import HomePage, { SignInButton, SiteBrand, PrivacyPage } from "./site/HomePage.jsx";
+
+const nav = [["dashboard", "Dashboard", "grid"], ["leads", "Leads", "users"], ["analytics", "Analytics", "chart"], ["settings", "Settings", "settings"]];
+const workspacePath = (pathname) => pathname.startsWith("/demo") ? "/demo" : "/app";
 
 export default function App() {
-  return (
-    <AppProvider>
-      <div className="app">
-        <Sidebar />
-        <main className="main">
-          <Routes>
-            <Route path="/leads" element={<LeadsPage />} />
-            <Route path="/analytics" element={<AnalyticsPage />} /> {/* ✅ new */}
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/leads" replace />} />
-          </Routes>
-        </main>
-      </div>
-    </AppProvider>
-  );
+  const [session, setSession] = useState(null);
+  const [checking, setChecking] = useState(Boolean(cloud));
+  const location = useLocation();
+  useEffect(() => {
+    if (!cloud) return;
+    const { data } = cloud.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      setChecking(false);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [location.pathname]);
+  const user = session?.user;
+  const allowed = user && !user.is_anonymous;
+  return <Routes>
+    <Route path="/" element={<HomePage user={allowed ? user : null} signInFailed={new URLSearchParams(location.search).has("signin")} />} />
+    <Route path="/privacy" element={<PrivacyPage />} />
+    <Route path="/auth/callback" element={checking ? <Gate title="Finishing sign-in…" /> : <Navigate to={allowed ? "/app/dashboard" : "/?signin=failed"} replace />} />
+    <Route path="/demo/*" element={<AppProvider key="demo" demo><Workspace demo user={null} /></AppProvider>} />
+    <Route path="/app/*" element={checking ? <Gate title="Opening LeadCRM…" /> : allowed ? <AppProvider key={user.id} user={user}><Workspace user={user} /></AppProvider> : <Gate title="Open your workspace"><SignInButton /><Link to="/demo/dashboard" className="secondary icon-button">Try the demo instead</Link></Gate>} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>;
 }
 
-function Sidebar() {
-  const loc = useLocation();
-  return (
-    <aside className="sidebar">
-      <div className="brand">LeadCRM</div>
-      <nav>
-        <Link className={loc.pathname.startsWith("/leads") ? "active" : ""} to="/leads">Leads</Link>
-        <Link className={loc.pathname.startsWith("/analytics") ? "active" : ""} to="/analytics">Analytics</Link>
-        <Link className={loc.pathname.startsWith("/settings") ? "active" : ""} to="/settings">Settings</Link>
-      </nav>
-    </aside>
-  );
+function Gate({ title, children }) {
+  return <div className="site gate"><div><SiteBrand /><h1>{title}</h1><div className="gate-actions">{children}</div></div></div>;
+}
+
+function Workspace({ demo = false, user }) {
+  const { pathname, search } = useLocation();
+  const { error, reload, ready, saving } = useApp();
+  const [signOutError, setSignOutError] = useState(false);
+  const base = workspacePath(pathname);
+  const currentPage = nav.find(([route]) => pathname === base + "/" + route)?.[1] ?? "Dashboard";
+  return <>
+    <a className="skip-link" href="#workspace" onClick={(event) => {
+      event.preventDefault(); document.getElementById("workspace")?.focus();
+    }}>Skip to content</a>
+    <div className="app">
+      <aside className="sidebar">
+        <Link to="/" className="sidebar-brand" aria-label="LeadCRM home">
+          <span className="brand-mark"><Icon name="mark" size={23} /></span>
+          <span><strong>LeadCRM</strong><small>Lead management</small></span>
+        </Link>
+        <div className="nav-caption">Workspace</div>
+        <nav aria-label="Workspace navigation">
+          {nav.map(([route, label, icon]) => (
+            <NavLink key={route} to={base + "/" + route}><Icon name={icon} />{label}</NavLink>
+          ))}
+        </nav>
+        <div className="workspace-note"><Icon name="storage" /><span><strong>{demo ? "Demo workspace" : "Private workspace"}</strong><small>{demo ? "Sample data · this browser only" : "Saved to your account"}</small></span></div>
+      </aside>
+      <div className="workspace">
+        <header className="topbar">
+          <div className="breadcrumb"><Link to="/">Home</Link><Icon name="chevron" size={14} /><span>{currentPage}</span></div>
+          <div className="topbar-actions">
+            <span className="local-label" role="status"><span /> {demo ? "Demo mode" : saving ? "Saving…" : "Private workspace"}</span>
+            {user && <button className="secondary signout" onClick={async () => {
+              setSignOutError(false);
+              const { error } = await cloud.auth.signOut({ scope: "local" });
+              if (error) setSignOutError(true);
+            }}>Sign out</button>}
+          </div>
+        </header>
+        <main className="main" id="workspace" tabIndex={-1}>
+          {signOutError && <div role="alert" className="workspace-error">Could not sign out. Please try again.</div>}
+          {error && <div role="alert" className="workspace-error">{error} <button className="secondary" onClick={reload} disabled={saving}>Reload saved data</button></div>}
+          {!ready && !error && <p role="status" className="workspace-loading">Loading your workspace…</p>}
+          {ready && <Routes>
+            <Route index element={<Navigate to={base + "/dashboard"} replace />} />
+            <Route path="dashboard" element={<DashboardPage base={base} />} />
+            <Route path="leads" element={<LeadsPage key={new URLSearchParams(search).get("status") || "all"} />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to={base + "/dashboard"} replace />} />
+          </Routes>}
+        </main>
+      </div>
+    </div>
+  </>;
 }

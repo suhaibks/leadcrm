@@ -20,7 +20,7 @@ export default function AnalyticsPage() {
   return (
     <section className="page">
       <div className="page-header">
-        <h1>Analytics</h1>
+        <div><p className="eyebrow">Reporting</p><h1>Analytics</h1><p className="page-subtitle">See how leads are distributed by status, source, and owner.</p></div>
       </div>
 
       <div className="kpi-grid">
@@ -66,7 +66,7 @@ function Bars({ data }) {
         <div className="bar-row" key={label}>
           <div className="bar-label" title={label}>{label}</div>
           <div className="bar-track">
-            <div className="bar-fill" style={{ width: `${(v/max)*100}%` }} />
+            <div className="bar-fill" style={{ "--size": `${(v/max)*100}%` }} />
           </div>
           <div className="bar-value">{v}</div>
         </div>

@@ -2,12 +2,13 @@ import React from "react";
 import { useApp } from "../store/AppContext.jsx";
 
 export default function SettingsPage() {
-  const { state, dispatch } = useApp();
+  const { state, dispatch, saving } = useApp();
   const [settings, setSettings] = React.useState(state.settings);
 
-  function save() {
-    dispatch({ type: "SET_SETTINGS", payload: settings });
-    alert("Settings saved");
+  const [saved, setSaved] = React.useState(false);
+
+  async function save() {
+    setSaved(await dispatch({ type: "SET_SETTINGS", payload: settings }));
   }
 
   function addUser() {
@@ -22,8 +23,8 @@ export default function SettingsPage() {
   return (
     <section className="page page--fluid">
       <div className="page-header">
-        <h1>Settings</h1>
-        <button className="primary" onClick={save}>Save</button>
+        <div><p className="eyebrow">Workspace preferences</p><h1>Settings</h1><p className="page-subtitle">Manage lead owners and form options.</p></div>
+        <div className="actions">{saved && state.settings === settings && <span className="muted" role="status">Settings saved</span>}<button className="primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button></div>
       </div>
 
       {/* Full-width vertical stack */}
