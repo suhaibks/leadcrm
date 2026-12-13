@@ -4,6 +4,8 @@ import { Icon } from "../dashboard/Icon.jsx";
 import { googleEnabled, signInWithGoogle } from "../cloud.js";
 import "./home.css";
 
+const accessEmail = "mailto:suhaibcoorg5@gmail.com?subject=LeadCRM%20access%20request";
+
 const workflow = [
   { number: "01", icon: "users", title: "Log the enquiry", text: "Blue Finch Bakery needs an online shop. Add the business, the contact, and the requested service in one lead record." },
   { number: "02", icon: "clock", title: "Set the next step", text: "Set a follow-up date to ask about the menu and delivery area. The dashboard shows the lead when that follow-up is due." },
@@ -11,14 +13,16 @@ const workflow = [
 ];
 
 const tools = [
-  { icon: "grid", title: "Dashboard", path: "/demo/dashboard", description: "See what needs attention before opening the full lead list.", details: ["Today’s and overdue follow-ups", "Open and converted enquiries", "Stage counts and top lead sources"] },
-  { icon: "users", title: "Lead management", path: "/demo/leads", description: "Keep the company, contact, and project in one place.", details: ["Search by company, contact, or email", "Filter by stage, owner, or source", "Save project notes and the next follow-up date"] },
-  { icon: "settings", title: "Workspace settings", path: "/demo/settings", description: "Use the stages and services that fit how you work.", details: ["Customize stages, sources, and services", "Set the default stage and manage owner labels", "Download a JSON backup of leads and settings"] },
+  { icon: "grid", title: "Dashboard", description: "See what needs attention before opening the full lead list.", details: ["Today’s and overdue follow-ups", "Open and converted enquiries", "Stage counts and top lead sources"] },
+  { icon: "users", title: "Lead management", description: "Keep the company, contact, and project in one place.", details: ["Search by company, contact, or email", "Filter by stage, owner, or source", "Save project notes and the next follow-up date"] },
+  { icon: "settings", title: "Workspace settings", description: "Use the stages and services that fit how you work.", details: ["Customize stages, sources, and services", "Set the default stage and manage owner labels", "Download a JSON backup of leads and settings"] },
 ];
 
 const questions = [
   { title: "Who is LeadCRM for?", text: "It’s for freelancers and small web businesses tracking enquiries for new websites, redesigns, landing pages, online shops, and ongoing maintenance." },
-  { title: "Can I try it without an account?", text: "Yes. The interactive demo opens with fictional leads. Changes stay in this browser and do not carry into your signed-in workspace." },
+  { title: "How do I get access?", text: "Use Request access to open a draft in your email app. Send it to the owner, who replies and grants access manually. Once invited, sign in through the private workspace link using the Google account that was invited." },
+  { title: "When does the 14-day trial start?", text: "Your trial starts the first time you sign in after your invitation. No credit card is required." },
+  { title: "What happens after the trial?", text: "Your workspace becomes read-only, so you can still view your records. You can ask the owner to extend editing access for ₹299 per workspace per month. Nothing renews or charges automatically." },
   { title: "Does LeadCRM send reminder emails or contact leads for me?", text: "No. A follow-up date puts the lead in your in-app queue. You decide when and how to contact the client." },
   { title: "Can another person see my workspace?", text: "Your signed-in workspace is private to your Google account. Owner labels organize leads but do not invite people or give them access." },
   { title: "Can I take my records with me?", text: "Yes. Settings lets you download a JSON backup of your saved leads and workspace settings." },
@@ -86,16 +90,15 @@ function WorkspacePreview() {
   </figure>;
 }
 
-export default function HomePage({ user, signInFailed }) {
+export default function HomePage() {
   return <div className="lch" id="top">
     <a className="lch-skip" href="#main-content">Skip to content</a>
     <header className="lch-header"><div className="lch-wrap lch-nav">
       <SiteBrand />
       <nav aria-label="Site navigation">
         <a className="lch-nav-workflow" href="#workflow">Workflow</a>
-        <a className="lch-nav-workflow" href="#workspace-tour">Workspace</a>
+        <a href="#workspace-tour">Workspace</a>
         <a className="lch-nav-workflow" href="#faq">FAQ</a>
-        <Link className="lch-btn lch-btn-nav" to="/demo/dashboard">View demo <Icon name="arrow" size={15} /></Link>
       </nav>
     </div></header>
     <main id="main-content">
@@ -105,9 +108,8 @@ export default function HomePage({ user, signInFailed }) {
             <p className="lch-eyebrow"><i /> CRM FOR WEBSITE PROJECTS</p>
             <h1>Every lead.<br /><em>A clear next step.</em></h1>
             <p className="lch-hero-description">Track enquiries for websites and redesigns. Keep the company, project notes, and next follow-up together, from first enquiry to signed client.</p>
-            {signInFailed && <p className="inline-error" role="alert">Google sign-in didn’t finish. Please try again.</p>}
-            <div className="lch-actions"><SignInButton user={user} /><Link className="lch-btn lch-btn-demo" to="/demo/dashboard">Try the demo <Icon name="arrow" size={17} /></Link></div>
-            <p className="lch-action-note">The demo opens with sample data. No sign-in required.</p>
+            <div className="lch-actions"><a className="lch-btn lch-btn-demo" href={accessEmail}>Request access <Icon name="arrow" size={17} /></a></div>
+            <p className="lch-action-note">By invitation only. 14-day trial, no credit card.</p>
           </div>
           <WorkspacePreview />
         </div>
@@ -125,28 +127,26 @@ export default function HomePage({ user, signInFailed }) {
         <div className="lch-wrap lch-tour">
           <p className="lch-eyebrow"><i /> INSIDE THE WORKSPACE</p>
           <h2 id="tour-title">Three screens for the work you do.</h2>
-          <div className="lch-tour-grid">{tools.map(({ icon, title, path, description, details }) => <article key={title} className="lch-tour-card">
+          <div className="lch-tour-grid">{tools.map(({ icon, title, description, details }) => <article key={title} className="lch-tour-card">
             <span className="lch-tour-icon"><Icon name={icon} size={20} /></span>
             <h3>{title}</h3><p>{description}</p>
             <ul>{details.map((detail) => <li key={detail}><Icon name="check" size={15} /><span>{detail}</span></li>)}</ul>
-            <Link to={path} className="lch-link-arrow">Preview {title.toLowerCase()} <Icon name="arrow" size={15} /></Link>
           </article>)}</div>
         </div>
       </section>
       <section className="lch-wrap lch-faq" id="faq" aria-labelledby="faq-title">
-        <div><p className="lch-eyebrow"><i /> BEFORE YOU START</p><h2 id="faq-title">Common questions</h2><p className="lch-section-summary">What to expect from the demo and your private workspace.</p></div>
+        <div><p className="lch-eyebrow"><i /> BEFORE YOU START</p><h2 id="faq-title">Common questions</h2><p className="lch-section-summary">How invitations, the trial, and your private workspace work.</p></div>
         <div className="lch-faq-list">{questions.map(({ title, text }) => <details key={title}><summary>{title}</summary><p>{text}</p></details>)}</div>
       </section>
-      <section className="lch-wrap lch-bottom" aria-labelledby="demo-title">
-        <div><p className="lch-eyebrow"><i /> EXPLORE LEADCRM</p><h2 id="demo-title">Take a look at the workspace.</h2><p>See the dashboard and practice managing a few sample website enquiries.</p></div>
-        <Link className="lch-btn lch-btn-bottom" to="/demo/dashboard">Open the demo <Icon name="arrow" size={17} /></Link>
+      <section className="lch-wrap lch-bottom" aria-labelledby="trial-title">
+        <div><p className="lch-eyebrow"><i /> INVITE-ONLY ACCESS</p><h2 id="trial-title">Try it with your own leads for 14 days.</h2><p>No credit card. After the trial, ask the owner to keep editing for ₹299 per workspace per month, or keep your workspace read-only.</p></div>
       </section>
     </main>
     <footer className="lch-footer">
       <div className="lch-wrap lch-footer-grid">
         <div className="lch-footer-brand"><SiteBrand /><p>A CRM for website enquiries, follow-ups, and business clients.</p></div>
         <nav aria-label="Product" className="lch-footer-links">
-          <h2>Product</h2><a href="#workflow">How it works</a><a href="#workspace-tour">Workspace guide</a><Link to="/demo/dashboard">Interactive demo</Link>
+          <h2>Product</h2><a href="#workflow">How it works</a><a href="#workspace-tour">Workspace guide</a>
         </nav>
         <nav aria-label="Resources" className="lch-footer-links">
           <h2>Resources</h2><a href="#faq">Common questions</a><a href="https://github.com/suhaibks/leadcrm">Source on GitHub <Icon name="external" size={13} /></a>

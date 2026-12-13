@@ -38,7 +38,7 @@ function reduce(state, action) {
   }
 }
 
-export function AppProvider({ children, demo, user }) {
+export function AppProvider({ children, demo, user, canWrite = true }) {
   const id = user?.id;
   const [state, setState] = React.useState(() => demo ? demoState() : null);
   const [error, setError] = React.useState("");
@@ -76,7 +76,7 @@ export function AppProvider({ children, demo, user }) {
   }, [demo, reload]);
 
   async function dispatch(action) {
-    if (!state || pending.current) return false;
+    if (!state || !canWrite || pending.current) return false;
     const next = reduce(state, action);
     setError("");
     if (demo) {
@@ -110,7 +110,7 @@ export function AppProvider({ children, demo, user }) {
     }
   }
 
-  return <AppContext.Provider value={{ state, dispatch, ready: Boolean(state), error, reload, saving }}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{ state, dispatch, ready: Boolean(state), error, reload, saving, canWrite }}>{children}</AppContext.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- Keep the provider and its consumer hook together.

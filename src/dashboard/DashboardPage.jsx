@@ -7,7 +7,7 @@ import { dueSoon, isClosed, isWon, leadTitle, leadService, orderedFollowUps, fol
 const chartColors=["#5965d9","#e29e4c","#218b79","#7786a7","#9870b8"];
 
 export default function DashboardPage({base}) {
-  const {state}=useApp();
+  const {state,canWrite}=useApp();
   const leads=state.leads;
   const due=orderedFollowUps(leads.filter((lead)=>dueSoon(lead)));
   const upcoming=orderedFollowUps(leads.filter((lead)=>followUpState(lead)==="upcoming"));
@@ -25,7 +25,7 @@ export default function DashboardPage({base}) {
     {label:"Converted clients",value:won,icon:"check",hint:"Won opportunities",to:"?view=won"},
   ];
   return <section className="page crm-page">
-    <div className="crm-pagehead"><div><p className="eyebrow">Workspace overview</p><h1>Dashboard</h1><p className="page-subtitle">See who needs a reply and where your opportunities stand.</p></div><Link className="primary icon-button" to={base+"/leads?new=1"}><Icon name="plus" size={17} /> Add lead</Link></div>
+    <div className="crm-pagehead"><div><p className="eyebrow">Workspace overview</p><h1>Dashboard</h1><p className="page-subtitle">See who needs a reply and where your opportunities stand.</p></div>{canWrite&&<Link className="primary icon-button" to={base+"/leads?new=1"}><Icon name="plus" size={17} /> Add lead</Link>}</div>
     <div className="crm-overview" aria-label="Workspace metrics">{stats.map(({label,value,icon,hint,to})=><Link className="crm-stat" key={label} to={base+"/leads"+to}><span className="crm-stat-label"><span className="crm-tile-icon"><Icon name={icon} size={17}/></span>{label}<Icon name="arrow" size={15}/></span><strong>{value.toLocaleString()}</strong><small>{hint}</small></Link>)}</div>
     <div className="crm-dash-grid">
       <section className="crm-panel">

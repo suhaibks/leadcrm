@@ -11,7 +11,7 @@ const PAGE_SIZE=12;
 const distinct=(values)=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 
 export default function LeadsPage() {
-  const {state,dispatch,saving}=useApp();
+  const {state,dispatch,saving,canWrite}=useApp();
   const [params,setParams]=useSearchParams();
   const [query,setQuery]=useState("");
   const [sort,setSort]=useState("default");
@@ -21,7 +21,7 @@ export default function LeadsPage() {
   const [deletePrompt,setDeletePrompt]=useState(false);
   const view=params.get("view")||"all", stage=params.get("status")||"", owner=params.get("owner")||"", source=params.get("source")||"";
   const showMore=more ?? !!source;
-  const isNew=params.get("new")==="1";
+  const isNew=canWrite&&params.get("new")==="1";
   const lead=state.leads.find((item)=>item.id===params.get("lead"));
   const showLead=!!lead&&!isNew;
   const possibleSources=distinct([...state.settings.picklists.sources,...state.leads.map((x)=>x.source||"Unspecified")]);
@@ -55,7 +55,7 @@ export default function LeadsPage() {
   function closeDetail(){setEditing(false);setDeletePrompt(false);update({lead:null});}
   const dismissForm=()=>{ if (isNew) update({new:null}); else setEditing(false); };
   return <section className="page crm-page">
-    <div className="crm-pagehead"><div><p className="eyebrow">Client management</p><h1>Leads</h1><p className="page-subtitle">Manage enquiries, projects, and the next step for each business.</p></div><button className="primary icon-button" onClick={()=>update({new:"1",lead:null})}><Icon name="plus" size={17}/> Add lead</button></div>
+    <div className="crm-pagehead"><div><p className="eyebrow">Client management</p><h1>Leads</h1><p className="page-subtitle">Manage enquiries, projects, and the next step for each business.</p></div>{canWrite&&<button className="primary icon-button" onClick={()=>update({new:"1",lead:null})}><Icon name="plus" size={17}/> Add lead</button>}</div>
     <section className="crm-panel crm-leads" aria-label="Leads register">
       <div className="crm-views" aria-label="Lead views">{views.map(([key,label])=><button key={key} type="button" aria-pressed={view===key} className={view===key?"selected":""} onClick={()=>update({view:key==="all"?null:key,status:null,owner:null,source:null},true)}>{label}</button>)}</div>
       <div className="crm-toolbar">
@@ -72,17 +72,17 @@ export default function LeadsPage() {
           <span className="crm-identity"><span className="crm-contact-icon" aria-hidden="true">{leadTitle(l).slice(0,2).toUpperCase()}</span><span className="crm-row-names"><strong>{leadTitle(l)}</strong><small>{l.company&&l.name ? l.name : l.email || l.phone || "No contact details"}</small></span></span>
           <span className="crm-service">{leadService(l)||"—"}</span><StatusBadge status={l.status}/><span className={"crm-due "+followUpState(l)}>{formatFollowUp(l)}</span><span className="crm-owner">{l.assignedTo||"Unassigned"}</span><Icon name="chevron" size={17}/>
         </button></li>)}</ul>
-      </div> : <div className="crm-empty crm-lead-empty"><span className="crm-tile-icon"><Icon name={state.leads.length?"search":"users"}/></span><strong>{state.leads.length?"No leads match this view":"No business leads yet"}</strong><p>{state.leads.length?"Try a different search or clear your filters.":"Add the first client or website enquiry to your pipeline."}</p>{state.leads.length ? <button className="secondary" onClick={()=>{setQuery("");update({view:null,status:null,owner:null,source:null},true);}}>Reset filters</button> : <button className="primary" onClick={()=>update({new:"1"})}>Add first lead</button>}</div>}
+      </div> : <div className="crm-empty crm-lead-empty"><span className="crm-tile-icon"><Icon name={state.leads.length?"search":"users"}/></span><strong>{state.leads.length?"No leads match this view":"No business leads yet"}</strong><p>{state.leads.length?"Try a different search or clear your filters.":"Add the first client or website enquiry to your pipeline."}</p>{state.leads.length ? <button className="secondary" onClick={()=>{setQuery("");update({view:null,status:null,owner:null,source:null},true);}}>Reset filters</button> : canWrite&&<button className="primary" onClick={()=>update({new:"1"})}>Add first lead</button>}</div>}
       <div className="crm-pagination"><span role="status">{items.length ? `${start+1}–${Math.min(start+PAGE_SIZE,items.length)} of ${items.length} leads` : "0 leads"}</span>{maxPage>1&&<div><button className="secondary" disabled={current===1} onClick={()=>setPage(current-1)}>Previous</button><button className="secondary" disabled={current===maxPage} onClick={()=>setPage(current+1)}>Next</button></div>}</div>
     </section>
-    {showLead&&!editing&&<LeadDetail key={lead.id} lead={lead} onClose={closeDetail} onEdit={()=>setEditing(true)} deleting={deletePrompt} setDeleting={setDeletePrompt} saving={saving} onDelete={async()=>{if(await dispatch({type:"DELETE_LEAD",payload:lead.id}))closeDetail();}}/>}
-    {(isNew||(showLead&&editing))&&<LeadFormModal onClose={dismissForm} initial={isNew?null:lead}/>}
+    {showLead&&(!editing||!canWrite)&&<LeadDetail canWrite={canWrite} key={lead.id} lead={lead} onClose={closeDetail} onEdit={()=>setEditing(true)} deleting={deletePrompt} setDeleting={setDeletePrompt} saving={saving} onDelete={async()=>{if(await dispatch({type:"DELETE_LEAD",payload:lead.id}))closeDetail();}}/>}
+    {canWrite&&(isNew||(showLead&&editing))&&<LeadFormModal onClose={dismissForm} initial={isNew?null:lead}/>}
   </section>;
 }
 function Filter({label,value,options,empty,onChange}) {
   return <label className="crm-filter"><span>{label}</span><select aria-label={label} value={value} onChange={(event)=>onChange(event.target.value)}><option value="">{empty}</option>{[...new Set([...options,...(value?[value]:[])])].map((option)=><option value={option} key={option}>{option}</option>)}</select></label>;
 }
-function LeadDetail({lead,onClose,onEdit,saving,onDelete,deleting,setDeleting}) {
+function LeadDetail({lead,onClose,onEdit,saving,onDelete,deleting,setDeleting,canWrite}) {
   const ref=useRef(null);
   useEffect(()=>{const dialog=ref.current;dialog.showModal();return()=>dialog.close();},[]);
   const address=[lead.city,lead.state].filter(Boolean).join(", ");
@@ -95,8 +95,8 @@ function LeadDetail({lead,onClose,onEdit,saving,onDelete,deleting,setDeleting}) 
       <div className="crm-note"><h3>Notes</h3><p>{lead.notes||"No notes yet."}</p></div>
       {(lead.altEmail||lead.altPhone||lead.heardFrom)&&<details className="crm-legacy"><summary>Additional contact details</summary><dl className="crm-detail-grid">{lead.altEmail&&<div><dt>Alternate email</dt><dd>{lead.altEmail}</dd></div>}{lead.altPhone&&<div><dt>Alternate phone</dt><dd>{lead.altPhone}</dd></div>}{lead.heardFrom&&<div><dt>Heard from</dt><dd>{lead.heardFrom}</dd></div>}</dl></details>}
       {lead.updatedAt&&<p className="crm-last-updated">Last updated {dateLabel(lead.updatedAt)}</p>}
-      {deleting&&<div className="inline-error" role="alert"><strong>Delete this lead?</strong><p>This permanently removes the lead and its notes.</p><button className="danger" onClick={onDelete} disabled={saving}>Delete lead</button><button className="secondary" onClick={()=>setDeleting(false)} disabled={saving}>Keep lead</button></div>}
+      {canWrite&&deleting&&<div className="inline-error" role="alert"><strong>Delete this lead?</strong><p>This permanently removes the lead and its notes.</p><button className="danger" onClick={onDelete} disabled={saving}>Delete lead</button><button className="secondary" onClick={()=>setDeleting(false)} disabled={saving}>Keep lead</button></div>}
     </div>
-    <footer className="crm-dialog-foot crm-detail-foot"><button className="crm-icon" type="button" aria-label="Delete lead options" onClick={()=>setDeleting(!deleting)} disabled={saving}><Icon name="trash" size={18}/></button><div><button className="secondary" onClick={onClose} disabled={saving}>Close</button><button className="primary icon-button" onClick={onEdit} disabled={saving}><Icon name="pencil" size={16}/> Edit lead</button></div></footer>
+    <footer className="crm-dialog-foot crm-detail-foot">{canWrite?<button className="crm-icon" type="button" aria-label="Delete lead options" onClick={()=>setDeleting(!deleting)} disabled={saving}><Icon name="trash" size={18}/></button>:<span/>}<div><button className="secondary" onClick={onClose} disabled={saving}>Close</button>{canWrite&&<button className="primary icon-button" onClick={onEdit} disabled={saving}><Icon name="pencil" size={16}/> Edit lead</button>}</div></footer>
   </dialog>;
 }

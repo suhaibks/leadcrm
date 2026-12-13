@@ -1,0 +1,15 @@
+.crm-access-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin:0 auto 15px;max-width:1280px;border:1px solid #cfd7f4;border-radius:11px;background:#edf1ff;color:#293667}
+.crm-access-banner strong{margin-right:5px}.crm-access-banner p{margin:3px 0 0}.crm-access-banner.expired{background:#fff2df;border-color:#eed2a2;color:#70480d}
+.crm-access-banner a{flex:none}
+.crm-gate-description{width:100%;margin:0;color:#4d5b72;line-height:1.6}
+.crm-gate-buttons{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.crm-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-bottom:15px}
+.crm-access-card{padding:17px;min-width:0}.crm-access-card h2{font-size:17px;margin:0}
+.crm-access-card p{margin:7px 0;color:var(--muted);line-height:1.5}
+.crm-access-form{display:flex;align-items:flex-end;gap:9px;margin-top:13px;flex-wrap:wrap}.crm-access-form label{flex:1;min-width:min(100%,160px)}
+.crm-access-feedback{padding:10px 12px;border-radius:8px;background:#e8f5ef;color:#235d46}
+.crm-invites>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.crm-invites ul{margin:12px 0 0;padding:0;list-style:none}.crm-invites li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.crm-invites li small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.crm-access-chip{display:inline-block;font-size:11px;font-weight:700;padding:4px 7px;border-radius:6px;background:#edf0fa;color:#435277}.crm-access-chip.active{background:#e5f5ed;color:#1c6b50}.crm-access-chip.expired{background:#ffeed9;color:#82500e}
+.crm-extension{grid-column:1/-1;border:1px solid #dce3f2;padding:9px 10px;border-radius:8px;background:#f6f8ff}.crm-extension button+button{margin-left:7px}
+@media(max-width:680px){.crm-access-grid{grid-template-columns:1fr}.crm-access-banner{align-items:flex-start;flex-wrap:wrap}.crm-invites li{grid-template-columns:1fr;gap:7px}}

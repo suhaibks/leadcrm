@@ -33,3 +33,12 @@ There is no self-service account deletion button. For a verified request, the op
 1. Confirm the requester controls the Google email address tied to the exact LeadCRM Auth user. Never ask for their password or one-time codes. If the requester cannot access that email, do not delete the account until identity is independently verified.
 2. In the dedicated LeadCRM Supabase project, verify the target user ID and delete that Auth user (not a user from another project). The database foreign key cascades the deletion to the matching workspace. Do not expose any admin key in the browser or persist it in source control.
 3. Verify the Auth user and workspace are absent before confirming. Do not promise immediate erasure from provider logs/backups, and do not confuse removing the Google connection with deleting LeadCRM data.
+
+
+## Invite-only trials
+
+The public home page offers an email request, not a link to the demo or private workspace. From the owner’s private workspace, open **Settings → Manage access**, approve the exact Google email, and share the link from that screen. No email is sent by the app.
+
+An invited Google account's first private workspace visit starts its 14-day editing trial. Expired accounts can still read and export their own workspace. When payment has been confirmed separately, the owner can extend editing by one calendar month. The app does not process payments or renew automatically.
+
+Supabase database policies enforce access and expiry even if someone opens an old bookmark or bypasses the interface. Do not replace them with browser-only checks. An uninvited Google identity may complete Google authentication but cannot access a workspace. The invite list and extension functions are restricted to the owner. Deleting a matched Auth user through the approved deletion workflow removes the bound invite and workspace. The unlinked sample demo remains browser-local and separate from signed-in data.

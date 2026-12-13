@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../store/AppContext.jsx";
 import "./settings.css";
@@ -57,8 +58,8 @@ function Options({ name, singular, options, used, locked, disabled, onAdd, onRem
   </div>;
 }
 
-export default function SettingsPage({ user, demo = !user, onSignOut }) {
-  const { state, dispatch, saving } = useApp();
+export default function SettingsPage({ user, demo = !user, onSignOut, isAdmin = false }) {
+  const { state, dispatch, saving, canWrite } = useApp();
   const [draft, setDraft] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [exportFeedback, setExportFeedback] = useState("");
@@ -166,11 +167,11 @@ export default function SettingsPage({ user, demo = !user, onSignOut }) {
   return <section className="page st-page">
     <div className="page-header st-header">
       <div><p className="eyebrow">Workspace administration</p><h1>Settings</h1><p className="page-subtitle">Configure your pipeline and manage your data.</p></div>
-      <div className="st-save">
+      {canWrite&&<div className="st-save">
         <span className="st-save-text" role={feedback?.kind === "error" ? "alert" : "status"}>{feedback?.text || (dirty ? "Unsaved changes" : "")}</span>
-        {dirty && <button type="button" className="secondary" disabled={saving} onClick={() => { setDraft(null); setFeedback(null); }}>Discard</button>}
+        {dirty && <button type="button" className="secondary" disabled={saving || !canWrite} onClick={() => { setDraft(null); setFeedback(null); }}>Discard</button>}
         <button type="button" className="primary" disabled={!dirty || saving} onClick={save}>{saving ? "Saving…" : "Save changes"}</button>
-      </div>
+      </div>}
     </div>
 
     <div className="st-layout">
@@ -183,8 +184,8 @@ export default function SettingsPage({ user, demo = !user, onSignOut }) {
         <SettingsCard id="workspace-preferences" title="Workspace preferences" description="Give your private workspace a name and choose how new leads start.">
           <div className="st-form-grid">
             <label className="st-field"><span>Workspace name</span><input maxLength={70} placeholder="LeadCRM workspace" value={preferences.workspaceName ?? ""}
-              onChange={(event) => preference("workspaceName", event.target.value)} disabled={saving} /></label>
-            <label className="st-field"><span>Default stage for new leads</span><select value={preferences.defaultStatus ?? ""} disabled={saving}
+              onChange={(event) => preference("workspaceName", event.target.value)} disabled={saving || !canWrite} /></label>
+            <label className="st-field"><span>Default stage for new leads</span><select value={preferences.defaultStatus ?? ""} disabled={saving || !canWrite}
               onChange={(event) => preference("defaultStatus", event.target.value)}>
               <option value="">Use New when available</option>
               {picklists.statuses.map((stage, index) => <option key={stage + ":" + index} value={stage}>{stage}</option>)}
@@ -194,11 +195,11 @@ export default function SettingsPage({ user, demo = !user, onSignOut }) {
 
         <SettingsCard id="pipeline-settings" title="Pipeline & services" description="Customize how opportunities move through your pipeline, where clients come from, and what you offer. Options in use stay protected.">
           <div className="st-option-grid">
-            <Options name="Pipeline stages" singular="stage" options={picklists.statuses} used={statusLookup} locked={new Set(stageDefaults)} disabled={saving}
+            <Options name="Pipeline stages" singular="stage" options={picklists.statuses} used={statusLookup} locked={new Set(stageDefaults)} disabled={saving || !canWrite}
               onAdd={(value) => addOption("statuses", value)} onRemove={(index) => removeOption("statuses", index)} />
-            <Options name="Lead sources" singular="source" options={picklists.sources} used={sourceLookup} locked={new Set()} disabled={saving}
+            <Options name="Lead sources" singular="source" options={picklists.sources} used={sourceLookup} locked={new Set()} disabled={saving || !canWrite}
               onAdd={(value) => addOption("sources", value)} onRemove={(index) => removeOption("sources", index)} />
-            <Options name="Services offered" singular="service" options={optionsFor(picklists, "services")} used={serviceLookup} locked={new Set()} disabled={saving}
+            <Options name="Services offered" singular="service" options={optionsFor(picklists, "services")} used={serviceLookup} locked={new Set()} disabled={saving || !canWrite}
               onAdd={(value) => addOption("services", value)} onRemove={(index) => removeOption("services", index)} />
           </div>
         </SettingsCard>
@@ -209,11 +210,11 @@ export default function SettingsPage({ user, demo = !user, onSignOut }) {
             {owners.map((owner) => <li key={owner.id}>
               <div className="st-owner"><span className="st-avatar" aria-hidden="true">{owner.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span><div>
                 <strong>{owner.name}</strong><span>{ownerLookup.get(owner.name) ?? 0} assigned</span></div></div>
-              <label className="st-checkbox"><input type="checkbox" checked={owner.active} disabled={saving} aria-label={owner.name + " active for new assignments"}
+              <label className="st-checkbox"><input type="checkbox" checked={owner.active} disabled={saving || !canWrite} aria-label={owner.name + " active for new assignments"}
                 onChange={(event) => { const active = event.target.checked; edit((current) => ({ ...current, users: current.users.map((entry) => entry.id === owner.id ? { ...entry, active } : entry) })); }} /> Active</label>
             </li>)}
           </ul>
-          <AddOption label="New owner" placeholder="Enter an owner name" onAdd={addOwner} disabled={saving} />
+          <AddOption label="New owner" placeholder="Enter an owner name" onAdd={addOwner} disabled={saving || !canWrite} />
           <p className="st-hint">An inactive owner can’t be selected for new assignments. Their existing leads stay assigned.</p>
         </SettingsCard>
 
@@ -221,13 +222,14 @@ export default function SettingsPage({ user, demo = !user, onSignOut }) {
           <div className="st-account-row">
             <div><h3>{demo ? "Demo workspace" : "Google account"}</h3>
               <p>{demo ? "Changes are stored in this browser. No Google account is connected to the demo." : user?.email || "Signed in with Google."}</p></div>
-            {!demo && onSignOut && <button type="button" className="secondary" disabled={signingOut || saving || dirty} onClick={signOut}>{signingOut ? "Signing out…" : "Sign out"}</button>}
+            {!demo && onSignOut && <button type="button" className="secondary" disabled={signingOut || saving || (canWrite && dirty)} onClick={signOut}>{signingOut ? "Signing out…" : "Sign out"}</button>}
           </div>
           <div className="st-account-row">
             <div><h3>Export workspace</h3><p>Download a JSON copy of your saved leads and settings. The file may contain personal data; store it securely.</p></div>
             <button className="secondary" type="button" disabled={saving} onClick={download}>Download JSON</button>
           </div>
           {exportFeedback && <p className="st-hint" role="status">{exportFeedback}</p>}
+          {isAdmin&&<div className="st-account-row"><div><h3>Invites &amp; access</h3><p>Approve trial accounts and extend access after payment.</p></div><Link className="secondary st-link-button" to="/app/settings/access">Manage access</Link></div>}
           <div className="st-account-row">
             <div><h3>Privacy & account deletion</h3><p>See what information is stored and how to request deletion. Signing out does not delete your records.</p></div>
             <a className="secondary st-link-button" href="/privacy#deletion">Account deletion</a>
