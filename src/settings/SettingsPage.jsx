@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../store/AppContext.jsx";
 import "./settings.css";
@@ -58,7 +57,7 @@ function Options({ name, singular, options, used, locked, disabled, onAdd, onRem
   </div>;
 }
 
-export default function SettingsPage({ user, demo = !user, onSignOut, isAdmin = false }) {
+export default function SettingsPage({ user, demo = !user, onSignOut }) {
   const { state, dispatch, saving, canWrite } = useApp();
   const [draft, setDraft] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -229,7 +228,6 @@ export default function SettingsPage({ user, demo = !user, onSignOut, isAdmin = 
             <button className="secondary" type="button" disabled={saving} onClick={download}>Download JSON</button>
           </div>
           {exportFeedback && <p className="st-hint" role="status">{exportFeedback}</p>}
-          {isAdmin&&<div className="st-account-row"><div><h3>Invites &amp; access</h3><p>Approve trial accounts and extend access after payment.</p></div><Link className="secondary st-link-button" to="/app/settings/access">Manage access</Link></div>}
           <div className="st-account-row">
             <div><h3>Privacy & account deletion</h3><p>See what information is stored and how to request deletion. Signing out does not delete your records.</p></div>
             <a className="secondary st-link-button" href="/privacy#deletion">Account deletion</a>

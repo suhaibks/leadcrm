@@ -10,8 +10,6 @@ import WorkspaceSidebar from "./site/WorkspaceSidebar.jsx";
 import { cloud } from "./cloud.js";
 import HomePage, { SignInButton, SiteBrand } from "./site/HomePage.jsx";
 import useAccess from "./access/useAccess.js";
-import AccessAdmin from "./access/AccessAdmin.jsx";
-import { accessDate, REQUEST_ACCESS, RENEW_ACCESS } from "./access/access.js";
 import "./access/access.css";
 
 const workspacePath = (pathname) => pathname.startsWith("/demo") ? "/demo" : "/app";
@@ -39,9 +37,9 @@ export default function App() {
       <Route path="/app/*" element={checking ? <Gate title="Opening LeadCRM…" /> : allowed
       ? <AccountWorkspace key={user.id} user={user} />
       : <Gate title="Open your workspace">
-          <p className="crm-gate-description">Use the Google account that was approved for LeadCRM.</p>
+          <p className="crm-gate-description">Sign in with Google to open your free private workspace.</p>
           {new URLSearchParams(location.search).has("signin") && <p className="inline-error" role="alert">Google sign-in didn’t finish. Please try again.</p>}
-          <div className="crm-gate-buttons"><SignInButton /><a className="secondary icon-button" href={REQUEST_ACCESS}>Request access</a></div>
+          <div className="crm-gate-buttons"><SignInButton /></div>
         </Gate>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
@@ -69,17 +67,17 @@ function AccountWorkspace({ user }) {
     {signOutFailed && <p className="inline-error" role="alert">Could not sign out. Try again.</p>}
   </Gate>;
   if (!access) return <Gate title="Checking workspace access…" />;
-  if (access.state === "uninvited") return <Gate title="An invitation is required">
-    <p className="crm-gate-description">This Google account isn’t approved for a LeadCRM workspace. Request access or sign out to use a different account.</p>
-    <div className="crm-gate-buttons"><a className="primary icon-button" href={REQUEST_ACCESS}>Request access</a><button className="secondary" onClick={signOut}>Sign out</button></div>
+  if (access.state === "uninvited") return <Gate title="Google verification required">
+    <p className="crm-gate-description">Use a verified Google account to open your workspace. No invitation is required.</p>
+    <div className="crm-gate-buttons"><button className="secondary" onClick={signOut}>Sign out</button></div>
     {signOutFailed && <p className="inline-error" role="alert">Could not sign out. Try again.</p>}
   </Gate>;
   return <AppProvider key={user.id} user={user} canWrite={access.state !== "expired"}>
-    <Workspace user={user} access={access} />
+    <Workspace user={user} />
   </AppProvider>;
 }
 
-function Workspace({ demo = false, user, access }) {
+function Workspace({ demo = false, user }) {
   const { pathname, search } = useLocation();
   const { state, error, reload, ready, saving } = useApp();
   const [signOutError, setSignOutError] = useState(false);
@@ -101,7 +99,7 @@ function Workspace({ demo = false, user, access }) {
   const isLeads = pathname === base + "/leads";
   const isDue = isLeads && new URLSearchParams(search).get("view") === "due";
   const activeNav = isDue ? "due" : isLeads ? "leads" : pathname.startsWith(base + "/settings") ? "settings" : "dashboard";
-  const currentPage = isDue ? "Due now" : isLeads ? "Leads" : activeNav === "settings" ? (pathname.endsWith("/access") ? "Invites & access" : "Settings") : "Dashboard";
+  const currentPage = isDue ? "Due now" : isLeads ? "Leads" : activeNav === "settings" ? "Settings" : "Dashboard";
   return <>
     <a className="skip-link" href="#workspace" onClick={(event) => {
       event.preventDefault(); document.getElementById("workspace")?.focus();
@@ -113,16 +111,11 @@ function Workspace({ demo = false, user, access }) {
         <header className="topbar">
           <div className="breadcrumb"><Link to="/" className="crm-back-home">Home</Link><Icon name="chevron" size={14} /><span>{currentPage}</span></div>
           <div className="topbar-actions">
-            <span className="local-label" role="status"><span /> {demo ? "Demo mode" : access?.state === "expired" ? "Read-only" : saving ? "Saving…" : "Private workspace"}</span>
+            <span className="local-label" role="status"><span /> {demo ? "Demo mode" : saving ? "Saving…" : "Private workspace"}</span>
             {user && <button className="secondary signout" onClick={() => { signOut().catch(() => {}); }}>Sign out</button>}
           </div>
         </header>
         <main className="main" id="workspace" tabIndex={-1}>
-          {access?.ends_at && <div className={"crm-access-banner " + access.state}>
-            <div><strong>{access.state === "expired" ? "Access ended" : "Editing access"}</strong> <span>{accessDate(access.ends_at)}</span>
-            {access.state === "expired" && <p>You can still view your leads and export a backup in Settings.</p>}</div>
-            <a href={RENEW_ACCESS} className="secondary icon-button">{access.state === "expired" ? "Request renewal" : "Ask about renewal"}</a>
-          </div>}
           {signOutError && <div role="alert" className="workspace-error">Could not sign out. Please try again.</div>}
           {error && <div role="alert" className="workspace-error">{error} <button className="secondary" onClick={reload} disabled={saving}>Reload saved data</button></div>}
           {!ready && !error && <p role="status" className="workspace-loading">Loading your workspace…</p>}
@@ -131,8 +124,8 @@ function Workspace({ demo = false, user, access }) {
             <Route path="dashboard" element={<DashboardPage base={base} />} />
             <Route path="leads" element={<LeadsPage />} />
             <Route path="analytics" element={<Navigate to={base + "/dashboard"} replace />} />
-            <Route path="settings" element={<SettingsPage demo={demo} user={user} onSignOut={signOut} isAdmin={Boolean(access?.is_admin)} />} />
-            <Route path="settings/access" element={access?.is_admin ? <AccessAdmin /> : <Navigate to={base + "/settings"} replace />} />
+            <Route path="settings" element={<SettingsPage demo={demo} user={user} onSignOut={signOut} />} />
+            <Route path="settings/access" element={<Navigate to={base + "/settings"} replace />} />
             <Route path="*" element={<Navigate to={base + "/dashboard"} replace />} />
           </Routes>}
         </main>

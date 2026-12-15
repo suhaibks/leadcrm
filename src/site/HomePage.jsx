@@ -4,8 +4,6 @@ import { Icon } from "../dashboard/Icon.jsx";
 import { googleEnabled, signInWithGoogle } from "../cloud.js";
 import "./home.css";
 
-const accessEmail = "mailto:suhaibcoorg5@gmail.com?subject=LeadCRM%20access%20request";
-
 const workflow = [
   { number: "01", icon: "users", title: "Log the enquiry", text: "Blue Finch Bakery needs an online shop. Add the business, the contact, and the requested service in one lead record." },
   { number: "02", icon: "clock", title: "Set the next step", text: "Set a follow-up date to ask about the menu and delivery area. The dashboard shows the lead when that follow-up is due." },
@@ -20,9 +18,8 @@ const tools = [
 
 const questions = [
   { title: "Who is LeadCRM for?", text: "It’s for freelancers and small web businesses tracking enquiries for new websites, redesigns, landing pages, online shops, and ongoing maintenance." },
-  { title: "How do I get access?", text: "Use Request access to open a draft in your email app. Send it to the owner, who replies and grants access manually. Once invited, sign in through the private workspace link using the Google account that was invited." },
-  { title: "When does the 14-day trial start?", text: "Your trial starts the first time you sign in after your invitation. No credit card is required." },
-  { title: "What happens after the trial?", text: "Your workspace becomes read-only, so you can still view your records. You can ask the owner to extend editing access for ₹299 per workspace per month. Nothing renews or charges automatically." },
+  { title: "How do I get started?", text: "Select Get started free and continue with Google. No invitation or approval is needed." },
+  { title: "Is LeadCRM free?", text: "Yes. There is no trial expiry, subscription, or credit card required." },
   { title: "Does LeadCRM send reminder emails or contact leads for me?", text: "No. A follow-up date puts the lead in your in-app queue. You decide when and how to contact the client." },
   { title: "Can another person see my workspace?", text: "Your signed-in workspace is private to your Google account. Owner labels organize leads but do not invite people or give them access." },
   { title: "Can I take my records with me?", text: "Yes. Settings lets you download a JSON backup of your saved leads and workspace settings." },
@@ -108,8 +105,8 @@ export default function HomePage() {
             <p className="lch-eyebrow"><i /> CRM FOR WEBSITE PROJECTS</p>
             <h1>Every lead.<br /><em>A clear next step.</em></h1>
             <p className="lch-hero-description">Track enquiries for websites and redesigns. Keep the company, project notes, and next follow-up together, from first enquiry to signed client.</p>
-            <div className="lch-actions"><a className="lch-btn lch-btn-demo" href={accessEmail}>Request access <Icon name="arrow" size={17} /></a></div>
-            <p className="lch-action-note">By invitation only. 14-day trial, no credit card.</p>
+            <div className="lch-actions"><Link className="lch-btn lch-btn-demo" to="/app">Get started free <Icon name="arrow" size={17} /></Link></div>
+            <p className="lch-action-note">Free to use. No invitation or credit card required.</p>
           </div>
           <WorkspacePreview />
         </div>
@@ -135,11 +132,11 @@ export default function HomePage() {
         </div>
       </section>
       <section className="lch-wrap lch-faq" id="faq" aria-labelledby="faq-title">
-        <div><p className="lch-eyebrow"><i /> BEFORE YOU START</p><h2 id="faq-title">Common questions</h2><p className="lch-section-summary">How invitations, the trial, and your private workspace work.</p></div>
+        <div><p className="lch-eyebrow"><i /> BEFORE YOU START</p><h2 id="faq-title">Common questions</h2><p className="lch-section-summary">How sign-in and your private workspace work.</p></div>
         <div className="lch-faq-list">{questions.map(({ title, text }) => <details key={title}><summary>{title}</summary><p>{text}</p></details>)}</div>
       </section>
-      <section className="lch-wrap lch-bottom" aria-labelledby="trial-title">
-        <div><p className="lch-eyebrow"><i /> INVITE-ONLY ACCESS</p><h2 id="trial-title">Try it with your own leads for 14 days.</h2><p>No credit card. After the trial, ask the owner to keep editing for ₹299 per workspace per month, or keep your workspace read-only.</p></div>
+      <section className="lch-wrap lch-bottom" aria-labelledby="start-title">
+        <div><p className="lch-eyebrow"><i /> FREE SELF-SERVE ACCESS</p><h2 id="start-title">Start with your own leads.</h2><p>Sign in with Google to open a free private workspace.</p><Link className="lch-btn lch-btn-demo" to="/app">Get started free <Icon name="arrow" size={17} /></Link></div>
       </section>
     </main>
     <footer className="lch-footer">
