@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import LeadsPage from "./leads/LeadsPage.jsx";
 import SettingsPage from "./settings/SettingsPage.jsx";
 import DashboardPage from "./dashboard/DashboardPage.jsx";
@@ -30,11 +31,12 @@ export default function App() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [location.pathname]);
   const user = session?.user;
   const allowed = user && !user.is_anonymous;
-  return <Routes>
-    <Route path="/" element={<HomePage />} />
-    <Route path="/auth/callback" element={checking ? <Gate title="Finishing sign-in…" /> : <Navigate to={allowed ? "/app/dashboard" : "/app?signin=failed"} replace />} />
-    <Route path="/demo/*" element={<AppProvider key="demo" demo><Workspace demo user={null} /></AppProvider>} />
-    <Route path="/app/*" element={checking ? <Gate title="Opening LeadCRM…" /> : allowed
+  return <>
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/auth/callback" element={checking ? <Gate title="Finishing sign-in…" /> : <Navigate to={allowed ? "/app/dashboard" : "/app?signin=failed"} replace />} />
+      <Route path="/demo/*" element={<AppProvider key="demo" demo><Workspace demo user={null} /></AppProvider>} />
+      <Route path="/app/*" element={checking ? <Gate title="Opening LeadCRM…" /> : allowed
       ? <AccountWorkspace key={user.id} user={user} />
       : <Gate title="Open your workspace">
           <p className="crm-gate-description">Use the Google account that was approved for LeadCRM.</p>
@@ -42,8 +44,10 @@ export default function App() {
           <div className="crm-gate-buttons"><SignInButton /><a className="secondary icon-button" href={REQUEST_ACCESS}>Request access</a></div>
         </Gate>} />
 
-    <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>;
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+    <Analytics />
+  </>;
 }
 
 function Gate({ title, children }) {
