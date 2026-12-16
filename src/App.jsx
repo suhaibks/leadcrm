@@ -118,7 +118,10 @@ function Workspace({ demo = false, user }) {
         <main className="main" id="workspace" tabIndex={-1}>
           {signOutError && <div role="alert" className="workspace-error">Could not sign out. Please try again.</div>}
           {error && <div role="alert" className="workspace-error">{error} <button className="secondary" onClick={reload} disabled={saving}>Reload saved data</button></div>}
-          {!ready && !error && <p role="status" className="workspace-loading">Loading your workspace…</p>}
+          {!ready && !error && <section className="crm-loading">
+            <p role="status" className="workspace-loading">Loading your workspace…</p>
+            <div className="crm-loading-skeleton" aria-hidden="true"><i /><i /><i /><i /></div>
+          </section>}
           {ready && <Routes>
             <Route index element={<Navigate to={base + "/dashboard"} replace />} />
             <Route path="dashboard" element={<DashboardPage base={base} />} />

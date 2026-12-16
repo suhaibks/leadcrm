@@ -60,7 +60,7 @@ export default function LeadFormModal({ onClose, initial }) {
         </div></fieldset>
         {error && <p className="inline-error" role="alert">{error}</p>}
       </div>
-      <footer className="crm-dialog-foot"><button className="secondary" type="button" onClick={onClose} disabled={saving}>Cancel</button><button className="primary" type="submit" disabled={saving}>{saving ? "Saving…" : initial ? "Save changes" : "Create lead"}</button></footer>
+      <footer className="crm-dialog-foot"><button className="secondary" type="button" onClick={onClose} disabled={saving}>Cancel</button><button className="primary crm-save-progress" type="submit" data-saving={saving} disabled={saving}>{saving ? "Saving…" : initial ? "Save changes" : "Create lead"}</button></footer>
     </form>
   </dialog>;
 }

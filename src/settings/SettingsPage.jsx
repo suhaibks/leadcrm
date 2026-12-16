@@ -169,7 +169,7 @@ export default function SettingsPage({ user, demo = !user, onSignOut }) {
       {canWrite&&<div className="st-save">
         <span className="st-save-text" role={feedback?.kind === "error" ? "alert" : "status"}>{feedback?.text || (dirty ? "Unsaved changes" : "")}</span>
         {dirty && <button type="button" className="secondary" disabled={saving || !canWrite} onClick={() => { setDraft(null); setFeedback(null); }}>Discard</button>}
-        <button type="button" className="primary" disabled={!dirty || saving} onClick={save}>{saving ? "Saving…" : "Save changes"}</button>
+        <button type="button" className="primary crm-save-progress" data-saving={saving} disabled={!dirty || saving} onClick={save}>{saving ? "Saving…" : "Save changes"}</button>
       </div>}
     </div>
 

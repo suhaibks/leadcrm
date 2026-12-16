@@ -5,6 +5,7 @@ import App from "./App.jsx";
 import "./styles.css";
 import "./workspace.css";
 import "./site/workspace-sidebar.css";
+import "./motion.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useApp } from "../store/AppContext.jsx";
 import LeadFormModal from "./LeadFormModal.jsx";
@@ -20,6 +20,23 @@ export default function LeadsPage() {
   const [editing,setEditing]=useState(false);
   const [deletePrompt,setDeletePrompt]=useState(false);
   const view=params.get("view")||"all", stage=params.get("status")||"", owner=params.get("owner")||"", source=params.get("source")||"";
+  const viewsRef=useRef(null);
+  useLayoutEffect(()=>{
+    const rail=viewsRef.current;
+    const active=rail.querySelector('button[aria-pressed="true"]');
+    if(!active){rail.removeAttribute("data-glide");return;}
+    const sync=()=>{
+      rail.style.setProperty("--glide-x",active.offsetLeft+"px");
+      rail.style.setProperty("--glide-y",active.offsetTop+active.offsetHeight-2+"px");
+      rail.style.setProperty("--glide-w",active.offsetWidth+"px");
+      rail.setAttribute("data-glide","");
+    };
+    sync();
+    const observer=new ResizeObserver(sync);
+    observer.observe(rail);
+    observer.observe(active);
+    return ()=>observer.disconnect();
+  },[view]);
   const showMore=more ?? !!source;
   const isNew=canWrite&&params.get("new")==="1";
   const lead=state.leads.find((item)=>item.id===params.get("lead"));
@@ -57,14 +74,14 @@ export default function LeadsPage() {
   return <section className="page crm-page">
     <div className="crm-pagehead"><div><p className="eyebrow">Client management</p><h1>Leads</h1><p className="page-subtitle">Manage enquiries, projects, and the next step for each business.</p></div>{canWrite&&<button className="primary icon-button" onClick={()=>update({new:"1",lead:null})}><Icon name="plus" size={17}/> Add lead</button>}</div>
     <section className="crm-panel crm-leads" aria-label="Leads register">
-      <div className="crm-views" aria-label="Lead views">{views.map(([key,label])=><button key={key} type="button" aria-pressed={view===key} className={view===key?"selected":""} onClick={()=>update({view:key==="all"?null:key,status:null,owner:null,source:null},true)}>{label}</button>)}</div>
+      <div ref={viewsRef} className="crm-views" role="group" aria-label="Lead views">{views.map(([key,label])=><button key={key} type="button" aria-pressed={view===key} className={view===key?"selected":""} onClick={()=>update({view:key==="all"?null:key,status:null,owner:null,source:null},true)}>{label}</button>)}</div>
       <div className="crm-toolbar">
         <label className="crm-search"><Icon name="search" size={18}/><input aria-label="Search leads" value={query} onChange={(e)=>{setPage(1);setQuery(e.target.value);}} placeholder="Search company, contact, or email"/>{query&&<button type="button" className="crm-icon" onClick={()=>{setQuery("");setPage(1);}} aria-label="Clear search"><Icon name="close" size={15}/></button>}</label>
         <Filter label="Stage" empty="All stages" value={stage} options={statusNames(state)} onChange={(value)=>update({status:value},true)}/>
         <Filter label="Owner" empty="All owners" value={owner} options={["Unassigned",...possibleOwners.filter(x=>x!=="Unassigned")]} onChange={(value)=>update({owner:value},true)}/>
-        <button className="secondary icon-button" aria-expanded={showMore} onClick={()=>setMore(!showMore)}><Icon name="filter" size={16}/> More filters</button>
+        <button className="secondary icon-button" aria-expanded={showMore} aria-controls={showMore ? "crm-extra-filters" : undefined} onClick={()=>setMore(!showMore)}><Icon name="filter" size={16}/> More filters</button>
       </div>
-      {showMore&&<div className="crm-extra"><Filter label="Source" empty="All sources" value={source} options={possibleSources} onChange={(value)=>update({source:value},true)}/><label className="crm-filter"><span>Sort by</span><select value={sort} onChange={(e)=>{setSort(e.target.value);setPage(1);}}><option value="default">Recommended</option><option value="recent">Recently updated</option><option value="name">Company or contact</option><option value="follow-up">Next follow-up</option></select></label></div>}
+      {showMore&&<div id="crm-extra-filters" className="crm-extra crm-filter-reveal"><Filter label="Source" empty="All sources" value={source} options={possibleSources} onChange={(value)=>update({source:value},true)}/><label className="crm-filter"><span>Sort by</span><select value={sort} onChange={(e)=>{setSort(e.target.value);setPage(1);}}><option value="default">Recommended</option><option value="recent">Recently updated</option><option value="name">Company or contact</option><option value="follow-up">Next follow-up</option></select></label></div>}
       {source&&!showMore&&<div className="crm-extra"><button className="secondary icon-button" onClick={()=>update({source:null},true)}>Source: {source} <Icon name="close" size={14}/></button></div>}
       {items.length ? <div className="crm-lead-list">
         <div className="crm-list-head" aria-hidden="true"><span>Business / contact</span><span>Service</span><span>Stage</span><span>Follow-up</span><span>Owner</span><span /></div>
